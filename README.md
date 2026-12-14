@@ -8,6 +8,8 @@ You need an **Atari 7800+**, the supported **2.0.1.7 firmware image**, **Python 
 
 1. Get the firmware and tools from [Downloads](#downloads).
 2. Follow [Windows installation](#windows-installation) or [Mac installation](#mac-installation) to patch and install the USB menu.
+   Optional: add `--message "Your message"` to the patcher command to [personalize the cartridge screen](#personalization-and-usb-status), including accented characters.
+
 3. Copy your own `.a26` (2600) and `.a78` (7800) ROM backups onto the FAT32 drive. Connect the drive and console power through the OTG adapter, then start the console.
 4. Choose a game with **Up/Down** and press **Fire 1** to play. Hold the console’s **Select + Reset** buttons for **three seconds** to leave a USB game and return to the menu.
 
@@ -49,7 +51,7 @@ Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, pa
 
 - **[USB game browser](#usb-game-browser):** browse Atari 2600 and 7800 ROMs in folders up to five levels deep.
 - **[Original cartridges](#original-cartridges):** launch inserted cartridges through Atari’s original menu.
-- **[Personalization and USB status](#personalization-and-usb-status):** see the owner name and USB connection status on the original cartridge screen in customized firmware.
+- **[Personalization and USB status](#personalization-and-usb-status):** see a personalized message and USB connection status on the original cartridge screen in customized firmware.
 - **[Cartridge backup](#cartridge-backup):** save an inserted cartridge to USB when the backup option is available in your firmware.
 - **[Controller navigation](#controllers-and-menu-controls):** use original joysticks, original paddles, or the CX78+ controller.
 - **[Return shortcut](#return-to-the-menu):** leave a USB game with Select + Reset.
@@ -99,7 +101,23 @@ Without a flash drive containing usable games, the console falls back to Atari�
 
 ### Personalization and USB status
 
-Personalized firmware displays the owner’s name above the firmware version and console model on the original cartridge screen. The name is chosen when the customized firmware is prepared; `atari-menu.ini` controls menu icons and does not change this name.
+Add **`--message "Your message"`** when running the patcher to show a personalized message above the firmware version and console model on the original cartridge screen.
+
+**Windows:**
+
+```sh
+py -3 patch_atari_usb_menu.py Atari_Firmware.img patched.img --message "Welcome to my Atari"
+```
+
+**Mac:**
+
+```sh
+python3 patch_atari_usb_menu.py Atari7800_Firmware_Updater/Atari_Firmware.img patched.img --message "Welcome to my Atari"
+```
+
+Then install the resulting `patched.img` using the installation instructions for your platform. Keep quotation marks around messages containing spaces. Accented Latin text such as `José`, `Łukasz`, and `Bereźniak` is supported; the patcher adds missing supported accents using the console font's own letter shapes. Messages are normalized to Unicode NFC and must fit within **63 UTF-8 bytes**. Unsupported characters, including emoji, produce an error instead of a missing-glyph symbol.
+
+The message is stored in the firmware, so changing it requires creating and installing another image from the supported original firmware. Omit `--message` to keep the original cartridge screen without adding a personalized message or USB-status line. `atari-menu.ini` controls menu icons and does not change the personalized message.
 
 When no cartridge is inserted, the screen shows **No Game Detected** and the current USB status:
 
@@ -111,15 +129,15 @@ When no cartridge is inserted, the screen shows **No Game Detected** and the cur
 
 **No USB device**
 
-![Original cartridge screen without a cartridge, showing the owner name and USB: No device](docs/images/cartridge-menu-no-usb.png)
+![Original cartridge screen without a cartridge, showing a personalized message and USB: No device](docs/images/cartridge-menu-no-usb.png)
 
 **USB device connected**
 
-![Original cartridge screen without a cartridge, showing the owner name and USB: Device connected](docs/images/cartridge-menu-usb-connected.png)
+![Original cartridge screen without a cartridge, showing a personalized message and USB: Device connected](docs/images/cartridge-menu-usb-connected.png)
 
 **USB drive detected**
 
-![Original cartridge screen without a cartridge, showing the owner name and USB: Drive detected](docs/images/cartridge-menu-usb-drive.png)
+![Original cartridge screen without a cartridge, showing a personalized message and USB: Drive detected](docs/images/cartridge-menu-usb-drive.png)
 
 ### Cartridge backup
 

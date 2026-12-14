@@ -25,6 +25,8 @@ Download **Atari7800_Firmware_Updater_2.0.1.7.exe** from the [firmware publisher
 python3 patch_atari_usb_menu.py Atari7800_Firmware_Updater/Atari_Firmware.img patched.img
 ```
 
+To personalize the original cartridge screen, append `--message "Welcome to my Atari"` to the Python command. Accented Latin messages are supported; see [personalization](../README.md#personalization-and-usb-status).
+
 Use the actual extracted firmware filename if it differs. The patcher must finish successfully before continuing. The stock firmware bundled inside the Mac app is not an interchangeable input for this patcher.
 
 Extract the loader and the stock and patched OEM partitions using the supported package layout:

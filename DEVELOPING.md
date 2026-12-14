@@ -103,3 +103,16 @@ export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Add the final `export PATH` line to your shell configuration to make the tool available in future terminals. Return to the [Mac installation guide](docs/install-macos.md) for the firmware preparation and console connection procedure.
+
+## Cartridge personalization
+
+`--message` applies the ARM hook in `firmware/romenu_personalization.S` to the supported original `dmenu2.bin`. It retains the existing version draw and adds a right-aligned message and USB status. The standalone patcher embeds the assembled payload; end users do not need a compiler or Python packages.
+
+Rebuild the embedded hook after editing its source:
+
+```sh
+python3 tools/build_personalization.py
+python3 -m unittest discover -s tests -v
+```
+
+The builder requires clang with ARM object generation and `pyelftools`; the font tests also use `fonttools`. The patcher validates the original executable and font hashes before editing them. Its standard-library font code builds missing supported Latin accents as composite glyphs from the supplied firmware's own letters and accent marks, including stroked L/l. It preserves existing glyphs and metrics, updates Unicode mappings, and recalculates TrueType checksums. No font file is bundled with the patcher. Messages use a zero-terminated 64-byte UTF-8 slot and are normalized to NFC before validation.
