@@ -137,6 +137,12 @@ static void show_icon(void *renderer,void *texture,int width,int height) {
  FN(SDL_RenderCopy,int (*)(void*,void*,const Rect*,const Rect*))(renderer,texture,0,&dest);
 }
 static void caption(const char *s,int y,u32 color) {text(GLOBAL(fsm,void*),s,color,1060,y,320,1);}
+/* Use the same primary color for the native menu's header/footer and symbols. */
+void menu_color(void *renderer,int red,int green,int blue,int alpha) {
+ if(red==151&&green==40&&blue==21){u32 primary=menu_primary_color();
+  red=(primary>>16)&255;green=(primary>>8)&255;blue=primary&255;}
+ FN(SDL_SetRenderDrawColor,int (*)(void*,int,int,int,int))(renderer,red,green,blue,alpha);
+}
 /* Called only at original draw() text call sites. No navigation data is changed. */
 void menu_text(void *font,const char *value,u32 color,int x,int y,int max,int center) {
  char display[400];int i,j;

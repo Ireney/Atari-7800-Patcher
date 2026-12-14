@@ -70,6 +70,16 @@ class MenuPanelTests(unittest.TestCase):
         machine.panel()
         self.assertEqual(bytes(machine.u.mem_read(0x3f3100,8)),bytes.fromhex('e82020ff e8202080'))
 
+    def test_menu_chrome_uses_icon_primary_color(self):
+        machine=self.machine()
+        machine.call('menu_color',[1,151,40,21,255])
+        self.assertEqual(machine.color,(232,32,32,255))
+        machine.call('menu_color',[1,28,34,44,255])
+        self.assertEqual(machine.color,(28,34,44,255))
+        machine.entry()
+        machine.panel()
+        self.assertEqual(machine.image_tint,(232,32,32))
+
     def test_backup_labels_and_legacy_metadata(self):
         machine = self.machine('[dump]\nicon=custom.png\n')
         machine.entry(kind=0,name='Dump cartridge to USB',path='',count=-1,tag='MENU')

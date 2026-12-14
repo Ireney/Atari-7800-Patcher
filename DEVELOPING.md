@@ -23,21 +23,29 @@ Host tests exercise pixel output, virtual pages, padded stride, unsupported pixe
 
 ## Documentation screenshots
 
-Generate the README’s transition previews with:
+Generate the README’s transition screenshots with:
 
 ```sh
 python3 tools/render_transition_screenshots.py
 ```
 
-The generator uses the embedded menu font and runs `firmware/romenu_transition.sh` against a temporary 1280 × 720 XRGB8888 framebuffer. It converts the resulting pixels directly to PNG files in `docs/images/`, using only Python’s standard library. The previews show the renderer’s output; they do not demonstrate console display timing or HDMI behavior. Regenerate them whenever the renderer’s text, font, or layout changes.
+The generator uses the embedded menu font and runs `firmware/romenu_transition.sh` against a temporary 1280 × 720 XRGB8888 framebuffer. It converts the resulting pixels directly to PNG files in `docs/images/`, using only Python’s standard library. Regenerate them whenever the renderer’s text, font, or layout changes.
 
-Generate the main-menu and right-panel previews with the native ARM renderer:
+Generate the main-menu and right-panel screenshots with the native ARM renderer:
 
 ```sh
 python3 tools/render_menu_panel_screenshots.py --oem panel-enabled-oem.img
 ```
 
-This executes the menu’s actual ARM `draw()` function and extension through Unicorn, substituting host filesystem and SDL calls. Pillow draws the resulting rectangles, text, and textures using the owner-supplied firmware font. These are simulator previews, not HDMI captures. The earlier `render_main_menu_preview.py` is a legacy layout reconstruction and should not be used to refresh the current screenshots.
+This executes the menu’s actual ARM `draw()` function and extension through Unicorn, substituting host filesystem and SDL calls. Pillow draws the resulting rectangles, text, and textures using the owner-supplied firmware font.
+
+Generate the original cartridge screen and backup-process screenshots from a customized OEM image with personalization and backup support:
+
+```sh
+python3 tools/render_cartridge_screenshots.py --oem panel-enabled-oem.img --owner Alex
+```
+
+The cartridge screenshot tool runs the original no-cartridge screen for each USB status. It captures the backup screen function’s reading, saved, and missing-cartridge states using a reader fixture, without accessing a cartridge. Output goes to `docs/images/`.
 
 ## Native menu panel extension
 
@@ -49,7 +57,7 @@ python3 tools/add_menu_panel.py
 python3 -m unittest discover -s tests -v
 ```
 
-`firmware/romenu_panel.c` extends the existing native menu at eight text calls and its presentation call. Navigation, ROM launching, and the original game-artwork renderer are retained. `tools/build_menu_panel.py` validates the expected ARM layout, compiles the extension, resolves its limited ARM relocations, and extends the executable mapping into unused address space. Unsupported layouts fail rather than receiving guessed offsets. The extension stores its caches in the new mapping; the existing menu’s entries and paths are unchanged.
+`firmware/romenu_panel.c` extends the existing native menu at eight text calls, its menu-color calls, and its presentation call. Navigation, ROM launching, and the original game-artwork renderer are retained. `tools/build_menu_panel.py` validates the expected ARM layout, compiles the extension, resolves its limited ARM relocations, and extends the executable mapping into unused address space. Unsupported layouts fail rather than receiving guessed offsets. The extension stores its caches in the new mapping; the existing menu’s entries and paths are unchanged.
 
 `PANEL_BASE` in the standalone patcher preserves the original native payload for repeatable rebuilds. `romenu_metadata.sh` discovers mounted drives and publishes volume labels before the native menu starts. It uses `blkid`, with a FAT32 boot-sector label fallback, then falls back to “USB drive”. The panel reads a bounded `atari-menu.ini`, permits relative icon paths, caches textures, and uses the original game-artwork behavior for ROM entries.
 
@@ -66,7 +74,7 @@ python3 tools/add_menu_panel.py
 
 The same asset builder normalizes the licensed console outlines from `assets/noun-project/` into `examples/folder-icons/` and copies the backup symbol as `ROM Backups.png`. Keep the original PNGs and their CC BY 3.0 attribution with the project. Folder artwork belongs on the USB drive and is discovered by name; it does not require extra firmware metadata or affect ROM counts.
 
-`firmware/romenu_theme.h` supplies `menu_primary_color()`, defaulting to `#E82020`. The menu replaces each icon’s RGB channels with this color while preserving alpha before creating the SDL texture. RGBA pixel masks and indexed palettes are handled separately; original game-artwork surfaces bypass tinting. Icons are tinted when loaded, so invalidate cached icon textures when changing the active color provider. There is no user-facing theme configuration yet. See [Menu icon format](docs/icon-generation.md) for asset conventions.
+`firmware/romenu_theme.h` supplies `menu_primary_color()`, defaulting to `#E82020`. The native header and footer bars and the backup title bar use the same primary color. The menu replaces each icon’s RGB channels with this color while preserving alpha before creating the SDL texture. RGBA pixel masks and indexed palettes are handled separately; original game-artwork surfaces bypass tinting. Icons are tinted when loaded, so invalidate cached icon textures when changing the active color provider. There is no user-facing theme configuration yet. See [Menu icon format](docs/icon-generation.md) for asset conventions.
 
 To preserve an existing customized firmware partition:
 

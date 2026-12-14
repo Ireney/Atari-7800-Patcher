@@ -2,6 +2,7 @@
 """Embed the native menu panel or update a separate customized OEM image."""
 import argparse
 import base64
+import re
 from pathlib import Path
 import tempfile
 import zlib
@@ -41,6 +42,12 @@ def update(files, base=None):
                                   '    prepare_backup_folder "$directory" || return 1')
         files['romenu_copy.sh'] = script.encode()
         files['romenu_backup_folder.sh'] = (ROOT/'firmware/romenu_backup_folder.sh').read_bytes()
+    primary = re.search(r'#define ROMENU_PRIMARY_COLOR 0x([0-9A-Fa-f]{6})u',
+                        (ROOT/'firmware/romenu_theme.h').read_text()).group(1).lower()
+    menu = files['dmenu.bin'].decode()
+    menu = re.sub(r'colour [0-9a-fA-F]{6}; BGC\[t\]=\$REPLY',
+                  'colour '+primary+'; BGC[t]=$REPLY', menu)
+    files['dmenu.bin'] = menu.encode()
     files.pop('romenu-icon-dump.png', None)
     native = files['romenu.bin']
     if b'ROMENU_PANEL_V1' in native:

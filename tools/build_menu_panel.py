@@ -67,10 +67,13 @@ def build(binary, output):
             if displacement & (1 << 25):
                 displacement -= 1 << 26
             target = site+8+displacement
-            if target in (symbols['text'], imports['SDL_RenderPresent']):
-                patches.append((site, file_offset(site), 'menu_text' if target == symbols['text'] else 'menu_present'))
+            targets={symbols['text']:'menu_text', imports['SDL_RenderPresent']:'menu_present',
+                     imports['SDL_SetRenderDrawColor']:'menu_color'}
+            if target in targets:
+                patches.append((site,file_offset(site),targets[target]))
         assert sum(p[2] == 'menu_text' for p in patches) == 8
         assert sum(p[2] == 'menu_present' for p in patches) == 1
+        assert sum(p[2] == 'menu_color' for p in patches) >= 2
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             header = '\n'.join(f'#define ADDR_{name} 0x{addr:x}u' for name, addr in symbols.items()
@@ -128,7 +131,7 @@ def build(binary, output):
                         else:
                             raise ValueError(f'Unsupported ARM relocation {kind}')
                         struct.pack_into('<I', payload, pos, value)
-                exports = {s.name: resolved[i] for i, s in enumerate(symtab.iter_symbols()) if i in resolved and s.name in ('menu_text','menu_present')}
+                exports = {s.name: resolved[i] for i, s in enumerate(symtab.iter_symbols()) if i in resolved and s.name in ('menu_text','menu_present','menu_color')}
         # Extend the existing executable mapping into unused virtual address space.
         next_mapping = min(s['p_vaddr'] for s in segments if s['p_type'] == 'PT_LOAD' and s['p_vaddr'] > segment['p_vaddr'])
         assert base+len(payload) < next_mapping

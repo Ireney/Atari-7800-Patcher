@@ -25,6 +25,7 @@ To play a cartridge, choose the original Atari cartridge menu instead of a ROM.
 
 - **[USB game browser](#usb-game-browser):** browse Atari 2600 and 7800 ROMs in folders up to five levels deep.
 - **[Original cartridges](#original-cartridges):** launch inserted cartridges through Atari’s original menu.
+- **[Personalization and USB status](#personalization-and-usb-status):** see the owner name and USB connection status on the original cartridge screen in customized firmware.
 - **[Cartridge backup](#cartridge-backup):** save an inserted cartridge to USB when the backup option is available in your firmware.
 - **[Controller navigation](#controllers-and-menu-controls):** use original joysticks, original paddles, or the CX78+ controller.
 - **[Return shortcut](#return-to-the-menu):** leave a USB game with Select + Reset.
@@ -41,9 +42,9 @@ With a flash drive containing supported ROMs connected, the console opens the US
 
 **Main menu**
 
-![Main menu preview showing the cartridge options and ATARI GAMES with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png)
+![Main menu showing the cartridge options and Lexar with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png)
 
-This ARM-renderer preview uses an example drive named “Lexar” and includes the customized firmware’s cartridge-backup option. The menu reads your drive’s volume label automatically, showing a name such as **Lexar (870 games)** instead of `usb0 (870)`. Unlabelled drives appear as **USB drive**. The count changes with the games found on your drive.
+This menu shows an example drive named “Lexar” and includes the customized firmware’s cartridge-backup option. The menu reads your drive’s volume label automatically, showing a name such as **Lexar (870 games)** instead of `usb0 (870)`. Unlabelled drives appear as **USB drive**. The count changes with the games found on your drive.
 
 The menu searches folders up to **five levels deep** and accepts these file types:
 
@@ -72,11 +73,53 @@ Choose the original Atari cartridge menu from the USB browser to play an inserte
 
 Without a flash drive containing usable games, the console falls back to Atari’s original cartridge menu. An inserted cartridge plays through that menu; without a cartridge, Atari’s “no game detected” screen appears.
 
+### Personalization and USB status
+
+Personalized firmware displays the owner’s name above the firmware version and console model on the original cartridge screen. The name is chosen when the customized firmware is prepared; `atari-menu.ini` controls menu icons and does not change this name.
+
+When no cartridge is inserted, the screen shows **No Game Detected** and the current USB status:
+
+| Status | Meaning |
+| --- | --- |
+| USB: No device | No USB device is detected. |
+| USB: Device connected | A USB device is detected, but no USB drive is detected. |
+| USB: Drive detected | A USB storage device is detected. This does not confirm that it is mounted or contains usable games. |
+
+**No USB device**
+
+![Original cartridge screen without a cartridge, showing the owner name and USB: No device](docs/images/cartridge-menu-no-usb.png)
+
+**USB device connected**
+
+![Original cartridge screen without a cartridge, showing the owner name and USB: Device connected](docs/images/cartridge-menu-usb-connected.png)
+
+**USB drive detected**
+
+![Original cartridge screen without a cartridge, showing the owner name and USB: Drive detected](docs/images/cartridge-menu-usb-drive.png)
+
 ### Cartridge backup
 
 On customized firmware with **Backup cartridge to USB**, insert your cartridge, select that menu option, and press **Fire**. Keep the cartridge inserted and the console powered on until the backup finishes. The result screen shows the saved filename or explains why the backup could not be completed.
 
 Backups are saved in **ROM Backups** at the root of the USB drive. The folder is created automatically when needed. It also receives `ROM Backups.png`, using the backup icon, unless matching folder artwork already exists. Existing ROM files and custom artwork are preserved.
+
+**Reading the cartridge**
+
+Keep the cartridge inserted and leave the console powered on while this screen is displayed.
+
+![Cartridge backup in progress](docs/images/backup-reading.png)
+
+**Backup saved**
+
+The result shows the backup filename before returning to the USB menu. Find the file in **ROM Backups**.
+
+![Successful cartridge backup with the saved filename](docs/images/backup-saved.png)
+
+**No cartridge detected**
+
+Insert the cartridge firmly, then select **Backup cartridge to USB** again.
+
+![Cartridge backup message when no cartridge is detected](docs/images/backup-no-cartridge.png)
 
 ### Controllers and menu controls
 
@@ -154,11 +197,11 @@ The right-hand panel explains the selected item:
 
 **Cartridge menu selected**
 
-![ARM-renderer preview showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png)
+![Menu showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png)
 
 **Cartridge backup selected**
 
-![ARM-renderer preview showing the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
+![Menu showing the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
 
 The menu includes transparent default icons. To use your own, place an `atari-menu.ini` file in the **root of the USB drive**, with icon paths relative to that root:
 
@@ -203,23 +246,25 @@ Short status screens appear when starting a USB game, starting a cartridge throu
 
 These messages identify the transition; they do not show a percentage or estimated loading time. How long they remain visible depends on the display handoff.
 
-The images below are **1280 × 720 previews generated by the transition renderer**, rather than HDMI captures from a console.
-
 **Starting a USB game**
 
-![Transition preview showing ATARI 7800+ and Loading game...](docs/images/transition-game.png)
+![Transition screen showing ATARI 7800+ and Loading game...](docs/images/transition-game.png)
 
 **Starting a cartridge**
 
-![Transition preview showing ATARI 7800+ and Loading cartridge...](docs/images/transition-cartridge.png)
+![Transition screen showing ATARI 7800+ and Loading cartridge...](docs/images/transition-cartridge.png)
 
 **Returning to the menu**
 
-![Transition preview showing ATARI 7800+ and Returning to menu...](docs/images/transition-menu.png)
+![Transition screen showing ATARI 7800+ and Returning to menu...](docs/images/transition-menu.png)
 
 Developer documentation is in [DEVELOPING.md](DEVELOPING.md).
 
-## Icon credits
+## Credits
+
+This project is a fork of [hiretsume/Atari-7800-Patcher](https://github.com/hiretsume/Atari-7800-Patcher). Thanks to hiretsume for the original firmware patcher and USB game menu.
+
+### Icons
 
 - [Atari 2600](https://thenounproject.com/icon/atari-2600-2012291/) by **tezar tantular**, from Noun Project, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - [Atari 7800](https://thenounproject.com/icon/atari-7800-2012293/) by **tezar tantular**, from Noun Project, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
