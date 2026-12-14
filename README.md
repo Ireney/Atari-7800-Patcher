@@ -69,7 +69,7 @@ With a flash drive containing supported ROMs connected, the console opens the US
 
 **Main menu**
 
-![Main menu showing the cartridge options and Lexar with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png)
+![Main menu showing the cartridge options and Lexar with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png?v=408b437)
 
 This menu shows an example drive named “Lexar” and includes the customized firmware’s cartridge-backup option. The menu reads your drive’s volume label automatically, showing a name such as **Lexar (870 games)** instead of `usb0 (870)`. Unlabelled drives appear as **USB drive**. The count changes with the games found on your drive.
 
@@ -178,7 +178,7 @@ Insert the cartridge firmly, then select **Backup cartridge to USB** again.
 
 Choose **High scores** from the main menu, then **Atari 2600** or **Atari 7800**. Each console has **View current high scores**, **Back up high scores**, and **Restore high scores** actions, with an icon and instructions in the right-hand panel. Use the same Up/Down, Fire, and Back controls as the game browser.
 
-![High scores selected in the main menu](docs/images/menu-panel-high-scores.png)
+![High scores selected in the main menu](docs/images/menu-panel-high-scores.png?v=408b437)
 
 **Choose a console**
 
@@ -339,11 +339,11 @@ The right-hand panel explains the selected item:
 
 **Cartridge menu selected**
 
-![Menu showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png)
+![Menu showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png?v=408b437)
 
 **Cartridge backup selected**
 
-![Backup cartridge to USB labeled MENU, with the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
+![Backup cartridge to USB labeled MENU, with the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png?v=408b437)
 
 The menu includes transparent default icons. To use your own, place an `atari-menu.ini` file in the **root of the USB drive**, with icon paths relative to that root:
 
