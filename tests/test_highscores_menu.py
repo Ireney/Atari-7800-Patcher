@@ -89,12 +89,29 @@ class HighScoreMenuTests(unittest.TestCase):
         m=self.machine();self.open_scores(m);self.choose(m,2);self.choose(m,3);self.choose(m,1)
         self.assertEqual(self.entries(m),['Back','backup-000003 (3 files)'])
         self.choose(m,1)
-        self.assertEqual(self.entries(m),['Cancel','Restore selected backup'])
+        self.assertEqual(self.entries(m),['Cancel','Restore selected backup','View backup high scores'])
         self.assertEqual(struct.unpack('<I',m.u.mem_read(0x44b98,4))[0],0)
         self.assertNotIn('/tmp/romenu-highscores-request',m.files)
         self.choose(m,0);self.assertEqual(self.entries(m),['Back','backup-000003 (3 files)'])
         self.choose(m,1);self.choose(m,1)
         self.assertEqual(m.exit_code,20)
+        self.assertEqual(m.files['/tmp/romenu-highscores-request'],b'restore\t7800\t0\tbackup-000003\n')
+
+    def test_backup_preview_resume_paging_and_return_to_confirmation(self):
+        m=MenuMachine(self.binary,self.report['exports'])
+        m.files['/tmp/romenu-highscores-resume']=b'4\t7800\t0\tbackup-000003\n'
+        m.files['/tmp/romenu-highscores.tsv']=b'V\t1_0\tGalaga\tBackup score\t1. ABC  12345\t\t\t\t\nP\t0\t1\n'
+        m.u.mem_write(0x44980,b'/media\0');m.u.mem_write(0x320000,b'/media\0')
+        m.call('menu_enter',[0x320000,0x320006])
+        self.assertEqual(self.entries(m),['Back','Galaga','More games'])
+        self.assertIn('1. ABC  12345',m.panel())
+        self.choose(m,2)
+        self.assertEqual(m.files['/tmp/romenu-highscores-request'],b'preview\t7800\t0\tbackup-000003:1\n')
+        m.exit_code=None;m.ticks+=500;m.call('menu_act',[6])
+        self.assertEqual(self.entries(m),['Cancel','Restore selected backup','View backup high scores'])
+        self.choose(m,2)
+        self.assertEqual(m.files['/tmp/romenu-highscores-request'],b'preview\t7800\t0\tbackup-000003:0\n')
+        m.exit_code=None;self.choose(m,1)
         self.assertEqual(m.files['/tmp/romenu-highscores-request'],b'restore\t7800\t0\tbackup-000003\n')
 
     def test_view_requests_and_read_only_scores_in_panel(self):

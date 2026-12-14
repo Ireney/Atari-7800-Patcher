@@ -114,6 +114,7 @@ def main():
             ('high-scores-backups', [2,3,1], 1, None),
             ('high-scores-confirm', [2,3,1,1], 0, None),
             ('high-scores-view', [2,1], 1, None),
+            ('high-scores-preview', [2,3,1,1,2], 1, None),
             ('high-scores-saved', [], 0, 'Saved backup-000004 for Atari 2600.'),
             ('high-scores-restored', [], 0, 'Restored backup-000003 for Atari 7800. Recovery: backup-000005'),
             ('high-scores-empty', [], 0, 'Failed: No saved scores found for this console.'),
@@ -128,11 +129,12 @@ def main():
             machine.write(0x44b98,1);machine.call('menu_act',[5])
             for choice in choices:
                 machine.ticks+=500;machine.write(0x44b98,choice);machine.call('menu_act',[5])
-                if machine.exit_code==20 and machine.files.get('/tmp/romenu-highscores-request',b'').startswith(b'view\t'):
+                if machine.exit_code==20 and machine.files.get('/tmp/romenu-highscores-request',b'').split(b'\t')[0] in (b'view',b'preview'):
+                    preview=machine.files['/tmp/romenu-highscores-request'].startswith(b'preview\t')
                     machine.exit_code=None;machine.files.pop('/tmp/romenu-highscores-request')
                     machine.files['/tmp/romenu-highscores.tsv']=(b'V\t1_0\tGalaga (mode 1)\tHigh Score Cart - mode 01\t1. ABC  55330\t2. DEF  42100\t3. GHI  30000\t\t\n'
                         b'V\t2_0\tXevious (mode 0)\tHigh Score Cart - mode 00\t1. ABC  6600\t\t\t\t\nP\t0\t0\n')
-                    machine.call('hs_load',[]);machine.call('hs_show',[8])
+                    machine.call('hs_load',[]);machine.call('hs_show',[9 if preview else 8])
                 if machine.exit_code==20 and machine.files.get('/tmp/romenu-highscores-request',b'').startswith(b'list\t'):
                     machine.exit_code=None;machine.files.pop('/tmp/romenu-highscores-request')
                     machine.call('hs_load',[]);machine.call('hs_show',[5])

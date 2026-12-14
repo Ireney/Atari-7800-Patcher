@@ -108,6 +108,23 @@ class HighScoreTests(unittest.TestCase):
         self.assertIn('Unrecognized HSC save file',(self.root/'state').read_text())
         self.assertEqual(file.read_bytes(),data[:100])
 
+    def test_preview_uses_verified_backup_and_leaves_live_scores_unchanged(self):
+        data=bytearray(2048);data[2:7]=bytes.fromhex('6883aa559c')
+        data[179:248]=bytes([127])*69;data[248:317]=bytes([127])*69
+        data[41]=0x86;data[110]=0x26;data[179]=0;data[248]=1
+        data[317:322]=bytes([0,66])+int(123).to_bytes(3,'little')
+        live=self.save('hsc/game.hs',data);backup=self.backup('7800')
+        live.write_bytes(b'current scores')
+        self.run_backend('preview','7800','0','backup-000001:0')
+        self.assertIn('1. ABC  1230',(self.root/'state').read_text())
+        self.assertEqual(live.read_bytes(),b'current scores')
+        self.assertEqual((backup/'files/hsc/game.hs').read_bytes(),data)
+        self.assertEqual(len(list(backup.parent.iterdir())),1)
+        (backup/'files/hsc/game.hs').write_bytes(b'corrupted')
+        self.run_backend('preview','7800','0','backup-000001:0',ok=False)
+        self.run_backend('preview','7800','0','../../outside:0',ok=False)
+        self.assertEqual(live.read_bytes(),b'current scores')
+
     def test_restore_listing_pages_newest_first(self):
         import shutil
         self.save('hsc/game.hs',b'scores');backup=self.backup('7800')

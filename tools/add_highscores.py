@@ -21,6 +21,10 @@ HANDLER = r'''    if [ "$nrc" = 20 ]; then
             rm -f /tmp/romenu-highscores-result.pending
         else mv /tmp/romenu-highscores-result.pending /tmp/romenu-highscores-result; fi
         if [ "$hs_rc" = 2 ]; then exit 1; fi
+        if [ "$hs_action" = preview ] && [ "$hs_rc" = 0 ]; then
+            printf "4\t%s\t%s\t%s\n" "$hs_system" "$hs_drive" "${hs_backup%:*}" > /tmp/romenu-highscores-resume
+            continue
+        fi
         if [ "$hs_action" = view ] && [ "$hs_rc" = 0 ]; then
             printf "3\t%s\t0\n" "$hs_system" > /tmp/romenu-highscores-resume
             continue

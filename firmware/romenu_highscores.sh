@@ -235,7 +235,7 @@ list_backups() {
     mv "$STATE.pending" "$STATE";rm -f "$STATE.list"
 }
 view_current() {
-    local sys=$1 page=$2 rel kind serial=0 total start more=0 layouts="" drive label
+    local sys=$1 page=$2 source=${3:-$CORES} manifest=${4:-} rel kind serial=0 total start more=0 layouts="" drive label
     case "$page" in ''|*[!0-9]*|???????*) fail 'Invalid score page.';; esac
     if [ -f "$DRIVES" ]; then
         IFS="$TAB" read -r drive label < "$DRIVES" || :
@@ -245,14 +245,14 @@ view_current() {
     fi
     : > "$STATE.view"
     while IFS= read -r rel; do
-        [ "$(size "$CORES/$rel")" -le 32768 ] || continue
+        [ "$(size "$source/$rel")" -le 32768 ] || continue
         serial=$((serial+1));kind=eeprom
         case "$rel" in hsc/*.hs) kind=hsc;; esac
-        od -An -v -tu1 "$CORES/$rel" | awk -v console="$sys" -v kind="$kind" \
+        od -An -v -tu1 "$source/$rel" | awk -v console="$sys" -v kind="$kind" \
             -v file="$rel" -v file_index="$serial" -v fallback="${rel##*/}" \
             -v mapping="$BIN/romenu_score_games.tsv" -v layouts="$layouts" \
             -f "$BIN/romenu_highscores_view.awk" >> "$STATE.view"
-    done < <(source_paths "$sys")
+    done < <(if [ -n "$manifest" ]; then tail -n +2 "$manifest" | cut -f3; else source_paths "$sys"; fi)
     total=$(wc -l < "$STATE.view");start=$((page*8+1))
     [ "$total" -le $((page*8+8)) ] || more=1
     stats > "$STATE.pending"
@@ -274,6 +274,14 @@ main() {
         view)
             system_ok "$2" || fail 'Invalid console selection.'
             view_current "$2" "$4";;
+        preview)
+            system_ok "$2" || fail 'Invalid console selection.'
+            drive=$(drive_path "$3")
+            id=${4%:*};page=${4##*:}
+            case "$id" in backup-[0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) fail 'Invalid backup selection.';; esac
+            dir="$drive/High Score Backups/Atari $2/$id"
+            validate "$dir" "$2" >/dev/null
+            view_current "$2" "$page" "$dir/files" "$dir/manifest.tsv";;
         list)
             system_ok "$2" || fail 'Invalid console selection.'
             list_backups "$2" "$3" "$4";;

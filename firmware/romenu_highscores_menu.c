@@ -3,6 +3,7 @@ static int hs_page,hs_more;
 static u32 menu_last_activation;
 static int menu_activation_seen;
 static void hs_request(const char *action);
+static void hs_preview(int page);
 static int hs_level,hs_system,hs_drive,hs_count[2],hs_result;
 static char hs_backup[32],hs_title[128],hs_hint[128];
 static char hs_catalog[12288],hs_message[128];
@@ -56,9 +57,9 @@ static void hs_show(int level) {
   if(hs_page>0)hs_entry("Newer backups","newer");
   if(hs_more)hs_entry("Older backups","older");
  }else if(level==6){
-  print(hs_title,128,"Restore Atari %d scores?",hs_system);hs_entry("Cancel","cancel");hs_entry("Restore selected backup","confirm");
- }else if(level==8){
-  print(hs_title,128,"Atari %d current high scores",hs_system);hs_entry("Back","back");hs_view_entries();
+  print(hs_title,128,"Restore Atari %d scores?",hs_system);hs_entry("Cancel","cancel");hs_entry("Restore selected backup","confirm");hs_entry("View backup high scores","preview");
+ }else if(level==8||level==9){
+  if(level==9)print(hs_title,128,"Atari %d: %s scores",hs_system,hs_backup);else print(hs_title,128,"Atari %d current high scores",hs_system);hs_entry("Back","back");hs_view_entries();
  }else if(level==7){
   copy(hs_title,128,"High-score result");hs_entry("Back to high scores","done");
  }
@@ -68,6 +69,10 @@ static void hs_request(const char *action) {
  char request[128];print(request,sizeof(request),"%s\t%d\t%d\t%s\n",action,hs_system,hs_drive,hs_backup);
  FN(write_file,void (*)(const char*,const char*))("/tmp/romenu-highscores-request",request);
  FN(finish,void (*)(int))(20);
+}
+static void hs_preview(int page) {
+ char request[128];print(request,sizeof(request),"preview\t%d\t%d\t%s:%d\n",hs_system,hs_drive,hs_backup,page);
+ FN(write_file,void (*)(const char*,const char*))("/tmp/romenu-highscores-request",request);FN(finish,void (*)(int))(20);
 }
 /* Stable grouping retains the order and selection within each category. */
 static void menu_group_actions(void) {
@@ -90,7 +95,7 @@ void menu_enter(const char *path,const char *highlight) {
  }
  if(!hs_result){char raw[128];read_file("/tmp/romenu-highscores-resume",raw,sizeof(raw));hs_result=1;
   if(raw[0]=='1'){menu_last_activation=FN(SDL_GetTicks,u32 (*)(void))();menu_activation_seen=1;hs_load();hs_show(7);}
-  else if(raw[0]=='2'||raw[0]=='3'){menu_last_activation=FN(SDL_GetTicks,u32 (*)(void))();menu_activation_seen=1;char *q=raw+2;hs_system=FN(atoi,int (*)(const char*))(q);while(*q&&*q!='\t')q++;if(*q)hs_drive=FN(atoi,int (*)(const char*))(q+1);hs_load();hs_show(raw[0]=='3'?8:5);}
+  else if(raw[0]=='2'||raw[0]=='3'||raw[0]=='4'){menu_last_activation=FN(SDL_GetTicks,u32 (*)(void))();menu_activation_seen=1;char *q=raw+2;hs_system=FN(atoi,int (*)(const char*))(q);while(*q&&*q!='\t')q++;if(*q)hs_drive=FN(atoi,int (*)(const char*))(q+1);if(raw[0]=='4'){q++;while(*q&&*q!='\t')q++;if(*q){copy(hs_backup,sizeof(hs_backup),q+1);for(char *r=hs_backup;*r;r++)if(*r=='\n'||*r=='\r')*r=0;}}hs_load();hs_show(raw[0]=='4'?9:raw[0]=='3'?8:5);}
 
  }
 }
@@ -99,6 +104,8 @@ void menu_up(void) {
  if(hs_level==1){hs_level=0;menu_enter((const char*)ADDR_root,"");}
  else if(hs_level==2||hs_level==7)hs_show(1);
  else if(hs_level==3||hs_level==4||hs_level==8)hs_show(2);
+ else if(hs_level==9)hs_show(6);
+ else if(hs_level==6){copy(hs_backup,sizeof(hs_backup),"0");hs_request("list");}
  else if(hs_level==5)hs_show(4);
  else hs_show(5);
 }
@@ -125,18 +132,18 @@ void menu_act(int action) {
  else if(hs_level==3||hs_level==4){hs_drive=FN(atoi,int (*)(const char*))(choice+6);
   if(hs_drive<0||hs_drive>=ndrives)return;
   if(hs_level==3){hs_backup[0]=0;hs_request("backup");}else {copy(hs_backup,sizeof(hs_backup),"0");hs_request("list");}
- }else if(hs_level==5||hs_level==8){
+ }else if(hs_level==5||hs_level==8||hs_level==9){
   if(!equal(choice,"older")||!equal(choice,"newer")){
    int page=hs_page+(!equal(choice,"older")?1:-1);if(page<0)page=0;
-   print(hs_backup,sizeof(hs_backup),"%d",page);hs_request(hs_level==8?"view":"list");
+   if(hs_level==9)hs_preview(page);else {print(hs_backup,sizeof(hs_backup),"%d",page);hs_request(hs_level==8?"view":"list");}
   }else if(hs_level==5){copy(hs_backup,sizeof(hs_backup),choice);hs_show(6);}
  }
- else if(hs_level==6){if(!equal(choice,"confirm"))hs_request("restore");else hs_show(5);}
+ else if(hs_level==6){if(!equal(choice,"confirm"))hs_request("restore");else if(!equal(choice,"preview"))hs_preview(0);else menu_up();}
 }
 static int hs_slot(Entry *e) {
  if(!hs_level)return !equal(e->path,"highscores")?3:-1;
  if(hs_level==1){if(!equal(e->path,"2600"))return 6;if(!equal(e->path,"7800"))return 7;return 3;}
- if(hs_level==8)return hs_system==2600?6:7;
+ if(hs_level==8||hs_level==9)return hs_system==2600?6:7;
  if(hs_level==2)return !equal(e->path,"view")?8:!equal(e->path,"restore")?5:!equal(e->path,"backup")?4:(hs_system==2600?6:7);
  if(hs_level==3)return 4;
  if(hs_level==4||hs_level==5||hs_level==6)return 5;
@@ -150,9 +157,9 @@ static void hs_details(Entry *e) {
    int system=!equal(e->path,"7800");print(detail,128,"%d saved-score %s",hs_count[system],hs_count[system]==1?"file":"files");caption(detail,392,MUTED);
   }else caption("Return to the game menu",392,MUTED);
   caption("Press Fire to open",436,WHITE);
- }else if(hs_level==8){hs_view_details(e);}
+ }else if(hs_level==8||hs_level==9){hs_view_details(e);}
  else if(hs_level==2){caption(e->name,342,WHITE);caption(!equal(e->path,"view")?"Read currently saved scores":!equal(e->path,"restore")?"Replace saved-score files":"Keep a copy on your USB drive",392,MUTED);caption(!equal(e->path,"view")?"Press Fire to view":"Press Fire to choose a drive",436,WHITE);}
- else if(hs_level==6){caption(hs_backup,342,WHITE);caption("Replaces current score files",384,MUTED);caption("Recovery copy saved first",422,MUTED);caption("Cancel is selected by default",466,WHITE);}
+ else if(hs_level==6){caption(hs_backup,342,WHITE);caption("Replaces current score files",384,MUTED);caption("Recovery copy saved first",422,MUTED);caption(!equal(e->path,"preview")?"Press Fire to browse scores":"Cancel is selected by default",466,WHITE);}
  else if(hs_level==7){
   int start=0,row=0,len=length(hs_message);caption("High-score result",342,WHITE);
   while(start<len&&row<4){char line[40];int end=start+28,j;if(end>len)end=len;

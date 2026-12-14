@@ -227,13 +227,18 @@ Back up your scores before installing another firmware image, and keep the USB c
 
 1. Open **High scores → Atari 2600/7800 → Restore high scores**.
 2. Choose the USB drive, then a numbered backup for that console. The newest backups appear first; use **Older backups** and **Newer backups** to change pages.
-3. Review the confirmation screen. **Cancel** is selected by default; choose **Restore selected backup** to proceed.
+3. Review the confirmation screen. **Cancel** is selected by default. Choose **View backup high scores** to browse the games and scores saved in that backup before deciding. Back returns to confirmation with Cancel selected.
+4. Choose **Restore selected backup** to proceed.
 
 ![Atari 7800 high-score restore action](docs/images/high-scores-7800.png)
 
 ![Selecting an Atari 7800 backup](docs/images/high-scores-backups.png)
 
 ![Restore confirmation with Cancel selected](docs/images/high-scores-confirm.png)
+
+**View backup high scores** verifies the selected backup and shows the same game list and score panel as the current-saves viewer. It reads the USB copy, leaving the console's current scores unchanged. Longer lists have page controls. The same supported-format and custom-layout rules apply; a damaged or incompatible backup shows an error.
+
+![Reviewing a backup's high scores before restoring](docs/images/high-scores-preview.png)
 
 Restore replaces the current files included in the selected backup. It does not merge scores or remove unrelated save files. Restoring a shared SaveKey/AtariVox file replaces all records in that file, potentially affecting multiple games.
 
