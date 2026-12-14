@@ -116,3 +116,33 @@ python3 -m unittest discover -s tests -v
 ```
 
 The builder requires clang with ARM object generation and `pyelftools`; the font tests also use `fonttools`. The patcher validates the original executable and font hashes before editing them. Its standard-library font code builds missing supported Latin accents as composite glyphs from the supplied firmware's own letters and accent marks, including stroked L/l. It preserves existing glyphs and metrics, updates Unicode mappings, and recalculates TrueType checksums. No font file is bundled with the patcher. Messages use a zero-terminated 64-byte UTF-8 slot and are normalized to NFC before validation.
+
+## High-score manager
+
+`firmware/romenu_highscores_menu.c` is included by the native panel extension. Navigation hooks wrap the original `enter`, `act`, and `go_up` routines. The original functions remain callable for normal game browsing. The manager uses the existing entry allocation, drawing, controller dispatch, and primary-color icon loader. The empty-ROM early exit is bypassed so a mounted drive containing only backups can open the menu.
+
+`tools/add_highscores.py` integrates the backend and result loop into the launcher. A confirmed action writes a bounded request to `/tmp/romenu-highscores-request` and exits the native menu with code 20. The launcher invokes the backend with separately quoted arguments, refreshes the catalog, and reopens the result screen. Restore listings are requested separately and paged eight backups at a time, newest first, to bound native memory usage. No score operation runs while RetroArch is active. Recovery runs before the launcher can start either a cartridge or a ROM.
+
+`firmware/romenu_highscores.sh` uses Bash and BusyBox-compatible file tools. It allowlists Atari 2600 `savekey/savekey_eeprom.dat` and `savekey/atarivox_eeprom.dat`; Atari 7800 `hsc/*.hs` and `savekey/atarivox_7800_eeprom.dat`, relative to `/oem/retroarch/cores`. Save files must be regular files, at most 128 KiB each, with at most 256 files per set. The manifest is tab-separated: `ROMENU-HIGHSCORES`, format `1`, console number, file count, total bytes; subsequent rows contain SHA-256, byte length, and an allowlisted relative filename. The format does not interpret or merge EEPROM records.
+
+Backups are written under a hidden pending directory, verified, synchronized, and renamed to a numbered set. Restore validates the complete set and makes a USB recovery backup before staging its manifest and files on internal storage. A checksummed journal and verified original-file copies in `/oem/retroarch/cores/.romenu-score-restore` support rollback after failure or restart. Apply uses same-directory temporary files and renames, then marks the journal committed before removing it. Failed recovery returns status 2 and blocks game launching. Unrelated score files are retained. Test-only path overrides are supplied through `ROMENU_HS_ROOT`, `ROMENU_HS_DRIVES`, `ROMENU_HS_STATE`, and `ROMENU_HS_LOCK`.
+
+Rebuild icons and embedded firmware payloads:
+
+```sh
+python3 tools/build_menu_icons.py
+python3 tools/add_menu_panel.py
+python3 -m unittest discover -s tests -v
+```
+
+Generate menu and high-score screenshots using an owner-supplied supported firmware image:
+
+```sh
+python3 tools/render_menu_panel_screenshots.py --firmware Atari_Firmware.img
+```
+
+The screenshot tool exercises submenu navigation and the ARM drawing routines, with fixture save counts and result messages. Shell tests cover console-specific round trips, corruption and unsafe paths, recovery backups, failed-write rollback, and interrupted-restore recovery. ARM tests cover console and drive selection, metadata icons, missing backups, confirmation defaults, and action dispatch.
+
+The native menu filters repeated Fire/Back activation events until a 300 ms quiet interval, including across submenu transitions. Root entries are stably partitioned so menu actions precede directories while preserving selection.
+
+`romenu_highscores_view.awk` reads bounded decimal byte streams from `od` and emits paged `V` records. `romenu_score_view_menu.c` displays these records without writing saves. View requests use the same launcher boundary as backup requests; resume mode 3 reopens the game list. High Score Cart decoding uses packed initials and known per-game numeric encodings; 7800basic EEPROM score records use BCD. Unsupported layouts remain explicit. See [score format configuration](docs/high-score-formats.md) for mappings and format references.
