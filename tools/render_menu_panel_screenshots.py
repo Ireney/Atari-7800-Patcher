@@ -71,7 +71,7 @@ def main():
         base.write_bytes(native)
         report = build(base,binary)
         root_entries = [(0,'Atari cartridge menu (original)','MENU',-1,''),
-                        (0,'Backup cartridge to USB','',-1,''),
+                        (0,'Backup cartridge to USB','MENU',-1,''),
                         (4,'High scores','MENU',-1,'highscores'),
                         (2,'usb0','DIR',870,'/media/usb0')]
         scenarios = [(key,'/media',root_entries,selected,None)
