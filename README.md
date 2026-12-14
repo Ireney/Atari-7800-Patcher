@@ -43,7 +43,7 @@ The patcher checks the source image's size and checksum. Do not bypass that chec
 
 The Python patcher runs natively on macOS. The Windows `.exe` is used only to extract the supported firmware image; you do not need Windows or Wine.
 
-Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, patching, and installation with Rockchip's command-line tool. The Mac graphical updater linked above installs stock firmware; running it alone does not add this project's USB menu.
+Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, patching, and installation with Rockchip's command-line tool. The Mac graphical updater linked above installs stock firmware. Version **2.0.1.7-r1** requires the publisher's digital signature on the OEM partition, which this project changes. Pointing its configuration at `patched.img` or replacing its bundled image does not make it accept the patched firmware. Use the command-line installation guide for the USB menu; Python alone is sufficient to create the patched image.
 
 ## Features
 

@@ -4,6 +4,12 @@ Use an Atari 7800+ with stock **2.0.1.7** already installed. If needed, install 
 
 The procedure below replaces the OEM partition containing the menu and emulator cores. It replaces customizations in that partition, including a personalized cartridge screen. It does not update the cartridge reader, bootloader, kernel, or root filesystem. Keep the supported stock updater package for recovery.
 
+## Why the Mac updater cannot install the patched image
+
+The community Mac updater **2.0.1.7-r1** checks a publisher-signed OEM partition. This project's USB menu and emulator-core changes alter that partition, so the bundled signature does not authenticate the patched payload. Its configurable firmware filename does not remove this requirement. The firmware package's MD5 checksum is a separate check; recalculating it does not create a valid digital signature.
+
+Use the graphical updater for stock firmware and the command-line procedure below for this project's USB menu. No compilation is needed to run the Python patcher. The tool build described separately is only for obtaining the command-line flashing utility.
+
 ## Prepare the firmware
 
 Install [Python 3](https://www.python.org/downloads/macos/) and [Homebrew](https://brew.sh/). Install the archive extractor:
