@@ -52,6 +52,7 @@ Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, pa
 - **[USB game browser](#usb-game-browser):** browse Atari 2600 and 7800 ROMs in folders up to five levels deep.
 - **[Original cartridges](#original-cartridges):** launch inserted cartridges through Atari’s original menu.
 - **[Personalization and USB status](#personalization-and-usb-status):** see a personalized message and USB connection status on the original cartridge screen in customized firmware.
+- **[High-score backups](#high-score-backups):** back up and restore Atari 2600 SaveKey/AtariVox and Atari 7800 High Score Cart/AtariVox data on USB.
 - **[Cartridge backup](#cartridge-backup):** save an inserted cartridge to USB when the backup option is available in your firmware.
 - **[Controller navigation](#controllers-and-menu-controls):** use original joysticks, original paddles, or the CX78+ controller.
 - **[Return shortcut](#return-to-the-menu):** leave a USB game with Select + Reset.
@@ -163,6 +164,96 @@ Insert the cartridge firmly, then select **Backup cartridge to USB** again.
 
 ![Cartridge backup message when no cartridge is detected](docs/images/backup-no-cartridge.png)
 
+### High-score backups
+
+Main-menu actions stay grouped above USB directory entries.
+
+Choose **High scores** from the main menu, then **Atari 2600** or **Atari 7800**. Each console has **View current high scores**, **Back up high scores**, and **Restore high scores** actions, with an icon and instructions in the right-hand panel. Use the same Up/Down, Fire, and Back controls as the game browser.
+
+![High scores selected in the main menu](docs/images/menu-panel-high-scores.png)
+
+**Choose a console**
+
+The side panel shows how many saved-score files are available. This is a file count, not a count of games or individual scores: a shared EEPROM file can hold records for multiple games.
+
+![High-score console menu showing the Atari 2600 icon and saved-file count](docs/images/high-scores-systems.png)
+
+| Console | Included save data |
+| --- | --- |
+| Atari 2600 | SaveKey and AtariVox EEPROM files |
+| Atari 7800 | High Score Cart `.hs` files and the Atari 7800 AtariVox EEPROM file |
+
+This manages saved data for both game systems on the **Atari 7800+**. Compatible games must already support persistent scores and have the relevant saving feature enabled. The manager does not add saving to games that lack it, enable emulator options, or copy ROMs, save states, or emulator settings.
+
+**View current high scores**
+
+Open **High scores → Atari 2600/7800 → View current high scores**. Move through the saved-game list with Up/Down; the selected game's scores appear in the right-hand panel. Longer lists have page controls. Back returns to the console menu. Viewing reads the console's current saves and does not change them or create a backup.
+
+![Saved games with the selected game's high scores in the right-hand panel](docs/images/high-scores-view.png)
+
+The viewer recognizes known Atari 7800 High Score Cart formats and 7800basic SaveKey/AtariVox score tables. Unknown game IDs remain visible. Atari 2600 SaveKey games use individual storage formats: recognized allocations identify the game, but numeric scores require a game-specific layout. Unsupported or damaged data displays an explanation instead of guessed scores. See [custom score layouts](docs/high-score-formats.md) to add a layout or game name.
+
+**Back up high scores**
+
+1. Exit the game normally so its saved data is written.
+2. Open **High scores → Atari 2600/7800 → Back up high scores**.
+3. Choose the destination USB drive. Leave the drive connected and the console powered on until the result appears.
+
+![Atari 2600 high-score backup action](docs/images/high-scores-2600.png)
+
+![Choosing the USB drive for high-score backup](docs/images/high-scores-drive.png)
+
+Each operation creates a new numbered backup without overwriting earlier sets:
+
+```text
+High Score Backups/
+  Atari 2600/
+    backup-000001/
+      manifest.tsv
+      info.txt
+      files/
+  Atari 7800/
+    backup-000001/
+      manifest.tsv
+      info.txt
+      files/
+```
+
+Back up your scores before installing another firmware image, and keep the USB copies afterward. Keep each backup folder intact when copying it to your computer. The manifest identifies its console and format and records file sizes and SHA-256 checksums. `info.txt` records the firmware version, file count, and whether the set is a recovery copy. Numbering does not depend on the console's clock. A FAT32 drive containing only high-score backups can also open the native menu; ROM files are not required.
+
+![Successful high-score backup result](docs/images/high-scores-saved.png)
+
+**Restore high scores**
+
+1. Open **High scores → Atari 2600/7800 → Restore high scores**.
+2. Choose the USB drive, then a numbered backup for that console. The newest backups appear first; use **Older backups** and **Newer backups** to change pages.
+3. Review the confirmation screen. **Cancel** is selected by default. Choose **View backup high scores** to browse the games and scores saved in that backup before deciding. Back returns to confirmation with Cancel selected.
+4. Choose **Restore selected backup** to proceed.
+
+![Atari 7800 high-score restore action](docs/images/high-scores-7800.png)
+
+![Selecting an Atari 7800 backup](docs/images/high-scores-backups.png)
+
+![Restore confirmation with Cancel selected](docs/images/high-scores-confirm.png)
+
+**View backup high scores** verifies the selected backup and shows the same game list and score panel as the current-saves viewer. It reads the USB copy, leaving the console's current scores unchanged. Longer lists have page controls. The same supported-format and custom-layout rules apply; a damaged or incompatible backup shows an error.
+
+![Reviewing a backup's high scores before restoring](docs/images/high-scores-preview.png)
+
+Restore replaces the current files included in the selected backup. It does not merge scores or remove unrelated save files. Restoring a shared SaveKey/AtariVox file replaces all records in that file, potentially affecting multiple games.
+
+The manager checks the backup before writing, creates a new recovery backup of current scores on the selected USB drive, and stages the restore internally. The result identifies the recovery backup so you can restore it if you change your mind. If no current saves exist, the recovery folder contains an explanatory note instead of restorable score files.
+
+![Successful restore showing its recovery backup](docs/images/high-scores-restored.png)
+
+An interrupted restore is recovered before another game can start, even without USB connected. If recovery cannot complete, the screen reports that games are blocked; retain your USB backups and resolve the storage problem before proceeding. Do not remove power or the USB drive during an operation.
+
+If **No saved scores found** appears, play a compatible game with saving enabled, exit it, then try again. **No backups found** means the chosen drive has no listed backup for that console. Missing files, corrupt checksums, incompatible backup formats, and write failures produce an error result instead of a successful restore.
+
+![High-score result when no saved data exists](docs/images/high-scores-empty.png)
+
+The manager requires the native menu and the supported 2.0.1.7 firmware layout. The separate 2600+ and Pac-Man Edition patchers do not include this feature.
+
 ### Controllers and menu controls
 
 Original joysticks, original paddles, and the CX78+ controller are supported. When using paddles, press **Fire** to establish player 1.
@@ -233,6 +324,7 @@ The right-hand panel explains the selected item:
 | --- | --- |
 | USB drive | Drive name, game count, and “Press Fire to browse” |
 | Atari cartridge menu | Cartridge icon and instructions for playing the inserted cartridge |
+| High scores | Trophy icon and instructions for managing saved scores |
 | Backup cartridge to USB, when available | Backup icon and instructions for saving the cartridge to the drive |
 | Folder inside a drive | Matching folder image, folder name, game count, and browsing hint |
 | Game | Existing box art, or folder artwork and game details when box art is unavailable |
@@ -276,11 +368,35 @@ Copy the supplied [example metadata file](examples/atari-menu.ini) and [transpar
 
 Editable SVG versions of the cartridge, backup, and USB symbols are included alongside their PNGs. The Atari console icons use the licensed PNG artwork credited below. Export custom SVG edits as transparent PNGs for the menu; the menu loads PNG files. Game box art retains its original colors.
 
-These three sections control **top-level menu icons only**. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
+The `cartridge`, `backup`, and `usb` sections control their **top-level menu icons**. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
 
 Omit a section to keep its default icon, or set `icon=none` to hide that icon. Missing or unreadable custom images fall back to the default. Use relative paths without `..` components. Restart the menu after changing the metadata or images.
 
-With multiple drives, each USB-drive entry uses its own metadata. The cartridge and backup menu entries use the first mounted drive’s metadata.
+The high-score manager also supports these icon sections:
+
+```ini
+[high_scores]
+icon=menu-icons/high_scores.png
+
+[high_scores_backup]
+icon=menu-icons/backup.png
+
+[high_scores_restore]
+icon=menu-icons/high_scores_restore.png
+
+[high_scores_view]
+icon=menu-icons/high_scores.png
+
+[atari2600]
+icon=Atari 2600/Atari 2600.png
+
+[atari7800]
+icon=Atari 7800/Atari 7800.png
+```
+
+These configure the High scores entry, its viewing, backup, and restore screens, and console selections. They use the same transparent PNG tinting, fallback, and `icon=none` rules.
+
+With multiple drives, each USB-drive entry uses its own metadata. The cartridge, backup, and high-score manager use the first mounted drive's metadata. Backup and restore operations let you explicitly choose their USB drive.
 
 ### Transition screens
 

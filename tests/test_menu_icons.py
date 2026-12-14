@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MenuIconTests(unittest.TestCase):
     def test_icons_are_white_alpha_masks_with_preserved_sources(self):
-        for folder,name in [('menu-icons',n) for n in ('cartridge','backup','usb')]+[('folder-icons',n) for n in ('Atari 2600','Atari 7800','ROM Backups')]:
+        for folder,name in [('menu-icons',n) for n in ('cartridge','backup','usb','high_scores','high_scores_restore')]+[('folder-icons',n) for n in ('Atari 2600','Atari 7800','ROM Backups')]:
             with self.subTest(name=name):
                 path = ROOT/'examples'/folder/name
                 with Image.open(path.with_suffix('.png')) as image:

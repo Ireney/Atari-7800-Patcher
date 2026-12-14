@@ -8,6 +8,9 @@ GFX=${ROMENU_GFX:-/sys/class/graphics/fb0}
 case "$1" in
     game) MESSAGE="Loading game...";;
     cartridge) MESSAGE="Loading cartridge...";;
+    recovery_failed) MESSAGE="Score recovery failed. Games blocked.";;
+    backup_scores) MESSAGE="Backing up high scores...";;
+    restore_scores) MESSAGE="Restoring high scores...";;
     menu) MESSAGE="Returning to menu...";;
     *) exit 2;;
 esac

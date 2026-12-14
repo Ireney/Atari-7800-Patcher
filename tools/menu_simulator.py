@@ -17,6 +17,11 @@ class MenuMachine:
                 if segment['p_type'] == 'PT_LOAD':
                     self.u.mem_write(segment['p_vaddr'], segment.data())
         self.exports, self.draws, self.images, self.copies = exports, [], [], []
+        self.exit_code = None
+        self.ticks = 1000
+        self.root_selected = 0
+        self.root_entries = [(0,"Atari cartridge menu (original)","MENU",-1,"")]
+        self.entered = []
         self.rectangles = []
         self.presents = 0
         self.ops = []
@@ -61,7 +66,27 @@ class MenuMachine:
         r0,r1,r2,r3 = regs
         sp = u.reg_read(UC_ARM_REG_SP)
         result = 0
-        if address == 0x23fec:
+        if address == 0x222c8:
+            self.exit_code=r0;u.emu_stop();return
+        elif address == 0x24418:
+            self.files[self.string(r0)]=self.string(r1).encode()
+        elif address == 0x24610:
+            result=self.ticks
+        elif address == 0x24650:
+            import re
+            match=re.match(r'\s*([+-]?\d+)',self.string(r0));result=int(match.group(1)) if match else 0
+        elif address == 0x24770:
+            u.mem_write(r0,bytes(u.mem_read(r1,r2)));result=r0
+        elif address == 0x24520:
+            u.mem_write(r0,bytes([r1&255])*r2);result=r0
+        elif address == 0x22320:
+            # Navigation filesystem boundary: a minimal root populated by the host.
+            path=self.string(r0);self.entered.append(path)
+            u.mem_write(0x44da4,path.encode()+b'\0')
+            for i,(kind,name,tag,count,entry_path) in enumerate(self.root_entries):
+                u.mem_write(self.entries+i*924,struct.pack('<i300s16si600s',kind,name.encode(),tag.encode(),count,entry_path.encode()))
+            self.write(0x44fac,len(self.root_entries));self.write(0x44fb0,256);self.write(0x44b98,self.root_selected);self.write(0x44da0,0)
+        elif address == 0x23fec:
             y,maxwidth,center = struct.unpack('<III', u.mem_read(sp,12))
             self.draws.append((self.string(r1),r3,y,r2,maxwidth,center))
             self.ops.append(("text", self.string(r1),r0,r3,y,r2,maxwidth,center))
@@ -152,6 +177,7 @@ class MenuMachine:
             else:
                 self.write(sp+4*(index-4),value)
         self.u.emu_start(self.exports[name],0x10004,count=1000000)
+        if self.exit_code is not None:return
         assert self.u.reg_read(UC_ARM_REG_PC) == 0x10000, 'ARM hook did not return'
         assert self.u.reg_read(UC_ARM_REG_SP) == sp, 'ARM stack not preserved'
 

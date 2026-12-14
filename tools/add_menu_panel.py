@@ -9,6 +9,7 @@ import zlib
 
 from add_transition_screens import ROOT, PATCHER, load_patcher, replace_once
 from build_menu_panel import build
+from add_highscores import update as add_highscores
 
 
 def update(files, base=None):
@@ -69,6 +70,13 @@ def update(files, base=None):
     files['romenu_metadata.sh'] = (ROOT/'firmware/romenu_metadata.sh').read_bytes()
     for name in ('cartridge', 'backup', 'usb'):
         files[f'romenu-icon-{name}.png'] = (ROOT/f'examples/menu-icons/{name}.png').read_bytes()
+    files['romenu-icon-high_scores_view.png'] = (ROOT/'examples/menu-icons/high_scores.png').read_bytes()
+    files['romenu-icon-high_scores.png'] = (ROOT/'examples/menu-icons/high_scores.png').read_bytes()
+    files['romenu-icon-high_scores_backup.png'] = (ROOT/'examples/menu-icons/backup.png').read_bytes()
+    files['romenu-icon-high_scores_restore.png'] = (ROOT/'examples/menu-icons/high_scores_restore.png').read_bytes()
+    for system in ('2600','7800'):
+        files[f'romenu-icon-atari{system}.png'] = (ROOT/f'examples/folder-icons/Atari {system}.png').read_bytes()
+    files = add_highscores(files)
     return files, native, report
 
 

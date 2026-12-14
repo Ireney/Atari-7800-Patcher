@@ -5,7 +5,9 @@ Menu symbols are flat, single-color artwork on transparent backgrounds. The menu
 The bundled files in `examples/menu-icons/` include:
 
 - `cartridge.svg` and `cartridge.png`: play an inserted cartridge.
-- `backup.svg` and `backup.png`: save a cartridge backup to USB.
+- `backup.svg` and `backup.png`: save a cartridge or high-score backup to USB.
+- `high_scores.svg` and `high_scores.png`: open the high-score manager.
+- `high_scores_restore.svg` and `high_scores_restore.png`: restore saved scores from USB.
 - `usb.svg` and `usb.png`: browse games on a USB drive.
 
 SVG files use `currentColor` and have a red preview color. PNG files are 256 × 256 RGBA images with white RGB values and transparent cutouts. Intermediate alpha values smooth the edges; there are no shaded or multicolored regions.
@@ -26,4 +28,4 @@ The runtime color comes from `menu_primary_color()` in `firmware/romenu_theme.h`
 python3 tools/add_menu_panel.py
 ```
 
-Configure top-level icon paths through `atari-menu.ini`, as described in the README. For folders, place a matching-name image inside the folder, such as `Atari 7800/Atari 7800.png`. Folder icons use the same tinting behavior; game box art keeps its own colors and takes precedence.
+Configure top-level and high-score submenu icon paths through `atari-menu.ini`, as described in the README. For folders, place a matching-name image inside the folder, such as `Atari 7800/Atari 7800.png`. Folder icons use the same tinting behavior; game box art keeps its own colors and takes precedence.

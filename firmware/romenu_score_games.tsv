@@ -1,0 +1,52 @@
+# HSC identifiers: AtariAge High Score Cart Values; storage layout: 8BitDev HSC.
+# 7800basic SaveKey records use their own BCD encoding, independent of this column.
+H	496C	Asteroids	le
+H	4142	Dig Dug	le
+H	0101	Centipede	le
+H	2323	Food Fight	le
+H	8626	Galaga	le
+H	8B23	Joust	le
+H	8001	Ms. Pac-Man	le
+H	2084	Robotron 2084	le
+H	8A0F	Xevious	le
+H	496D	Asteroids Deluxe	le
+H	496E	Asteroids (Deluxe bonus)	le
+H	0707	Bounty Bob Strikes Back	le
+H	0A03	Armor Attack II	le
+H	0A04	Astro Blaster	le
+H	0A09	Astro Fighter	le
+H	0A01	Crazy Brix	le
+H	8008	Crazy Otto	le
+H	1961	Defender	le
+H	0900	FailSafe	le
+H	0A0A	Frenzy / Berzerk	le
+H	1971	Galaxian	le
+H	8003	Jr. Pac-Man	le
+H	8004	Jr. Pac-Man Plus	le
+P	2600	01	01	Man Goes Down
+P	2600	02	02	Fall Down
+P	2600	03	03	Go Fish!
+P	2600	04	07	Strat-O-Gems
+P	2600	08	08	AStar
+P	2600	09	0A	bonQ
+P	2600	0B	0B	Lead / Pitch'n'Catch
+P	2600	0C	0C	Elevators Amiss
+P	2600	0D	0D	Juno First
+P	2600	10	11	Duck Attack!
+P	2600	18	18	Boulder Dash
+P	2600	1C	1C	Wall Jump Ninja
+P	2600	1E	1F	Scramble
+P	2600	24	25	Super Cobra
+P	2600	28	29	Mappy
+P	2600	2A	2A	Aardvark
+P	2600	2C	2E	Wizard of Wor Arcade
+P	2600	30	31	Galagon
+P	2600	34	35	Zoo Keeper
+P	2600	36	37	RobotWar:2684
+P	2600	38	39	Gorf Arcade
+P	2600	3A	3B	QYX
+P	2600	3C	3E	Lady Bug Arcade
+P	2600	40	40	Thrust+ Platinum
+P	2600	42	43	Turbo Arcade
+P	2600	4D	4E	Elevator Agent
+P	2600	58	59	Tutankham Arcade

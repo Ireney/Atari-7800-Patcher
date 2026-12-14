@@ -70,10 +70,24 @@ def build(binary, output):
             targets={symbols['text']:'menu_text', imports['SDL_RenderPresent']:'menu_present',
                      imports['SDL_SetRenderDrawColor']:'menu_color'}
             if target in targets:
-                patches.append((site,file_offset(site),targets[target]))
+                patches.append((site,file_offset(site),targets[target],True))
         assert sum(p[2] == 'menu_text' for p in patches) == 8
         assert sum(p[2] == 'menu_present' for p in patches) == 1
         assert sum(p[2] == 'menu_color' for p in patches) >= 2
+        # Redirect navigation callers, leaving original functions callable by the hooks.
+        navigation={symbols['enter']:'menu_enter',symbols['act']:'menu_act',symbols['go_up']:'menu_up'}
+        for function in elf.get_section_by_name('.symtab').iter_symbols():
+            if function['st_info']['type']!='STT_FUNC' or not function['st_size']:
+                continue
+            for site in range(function['st_value'],function['st_value']+function['st_size'],4):
+                instruction=struct.unpack_from('<I',old,file_offset(site))[0]
+                if instruction>>24 not in (0xea,0xeb):continue
+                displacement=(instruction&0xffffff)<<2
+                if displacement&(1<<25):displacement-=1<<26
+                target=site+8+displacement
+                if target in navigation:patches.append((site,file_offset(site),navigation[target],instruction>>24==0xeb))
+        for name in navigation.values():
+            assert any(p[2]==name for p in patches),name
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             header = '\n'.join(f'#define ADDR_{name} 0x{addr:x}u' for name, addr in symbols.items()
@@ -131,15 +145,20 @@ def build(binary, output):
                         else:
                             raise ValueError(f'Unsupported ARM relocation {kind}')
                         struct.pack_into('<I', payload, pos, value)
-                exports = {s.name: resolved[i] for i, s in enumerate(symtab.iter_symbols()) if i in resolved and s.name in ('menu_text','menu_present','menu_color')}
+                exports = {s.name: resolved[i] for i, s in enumerate(symtab.iter_symbols()) if i in resolved and s.name in ('menu_text','menu_present','menu_color','menu_enter','menu_act','menu_up','hs_show','hs_load')}
         # Extend the existing executable mapping into unused virtual address space.
         next_mapping = min(s['p_vaddr'] for s in segments if s['p_type'] == 'PT_LOAD' and s['p_vaddr'] > segment['p_vaddr'])
         assert base+len(payload) < next_mapping
         result = bytearray(old)+bytes(offset-len(old))+payload+b'ROMENU_PANEL_V1\0'
         size = len(result)-segment['p_offset']
         struct.pack_into('<III', result, phoff+index*phsize+16, size, size, 7)
-        for site, pos, name in patches:
-            struct.pack_into('<I', result, pos, branch(site, exports[name]))
+        for site, pos, name, link in patches:
+            struct.pack_into('<I', result, pos, branch(site, exports[name],link))
+        # A connected USB drive may contain only score backups, without ROMs.
+        # Keep initializing the menu instead of exiting on an empty ROM scan.
+        empty_site=0x21038
+        assert struct.unpack_from('<I',old,file_offset(empty_site))[0] in (0x1a000002,0xea000002)
+        struct.pack_into('<I',result,file_offset(empty_site),branch(empty_site,0x21048,False))
         output.write_bytes(result)
         return {'source_sha256': hashlib.sha256(old).hexdigest(), 'sha256': hashlib.sha256(result).hexdigest(),
                 'base': base, 'payload_size': len(payload), 'exports': exports, 'patched_calls': len(patches)}
