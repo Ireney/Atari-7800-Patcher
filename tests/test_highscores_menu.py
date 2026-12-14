@@ -61,11 +61,12 @@ class HighScoreMenuTests(unittest.TestCase):
         m=MenuMachine(self.binary,self.report['exports'])
         m.root_selected=1
         m.root_entries=[(0,'Atari cartridge menu (original)','MENU',-1,''),
-            (2,'Lexar','DIR',10,'/media/usb0'),(4,'Backup cartridge to USB','MENU',-1,'')]
+            (2,'Lexar','DIR',10,'/media/usb0'),(4,'Backup cartridge to USB','',-1,'')]
         m.u.mem_write(0x44980,b'/media\0');m.u.mem_write(0x320000,b'/media\0')
         m.call('menu_enter',[0x320000,0x320006])
         self.assertEqual(self.entries(m),['Atari cartridge menu (original)','Backup cartridge to USB','High scores','Lexar'])
         self.assertEqual(struct.unpack('<I',m.u.mem_read(0x44b98,4))[0],3)
+        self.assertEqual(m.string(m.entries+924+304),'MENU')
 
     def test_submenu_navigation_panel_and_return(self):
         m=self.machine();self.open_scores(m)

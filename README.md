@@ -73,6 +73,16 @@ With a flash drive containing supported ROMs connected, the console opens the US
 
 This menu shows an example drive named “Lexar” and includes the customized firmware’s cartridge-backup option. The menu reads your drive’s volume label automatically, showing a name such as **Lexar (870 games)** instead of `usb0 (870)`. Unlabelled drives appear as **USB drive**. The count changes with the games found on your drive.
 
+The label on the left tells you what an entry does:
+
+| Label | Meaning |
+| --- | --- |
+| **MENU** | A menu action, including **Atari cartridge menu (original)**, **Backup cartridge to USB**, and **High scores** |
+| **DIR** | A USB drive or folder you can browse |
+| **SCORE** | A saved game's score table; select it to see scores in the right-hand panel |
+
+On the main menu, **MENU** actions are always grouped at the top, followed by **DIR** drive entries. **Backup cartridge to USB** is a menu action even though it saves its output to a USB drive.
+
 The menu searches folders up to **five levels deep** and accepts these file types:
 
 | File extension | Console |
@@ -165,8 +175,6 @@ Insert the cartridge firmly, then select **Backup cartridge to USB** again.
 ![Cartridge backup message when no cartridge is detected](docs/images/backup-no-cartridge.png)
 
 ### High-score backups
-
-Main-menu actions stay grouped above USB directory entries.
 
 Choose **High scores** from the main menu, then **Atari 2600** or **Atari 7800**. Each console has **View current high scores**, **Back up high scores**, and **Restore high scores** actions, with an icon and instructions in the right-hand panel. Use the same Up/Down, Fire, and Back controls as the game browser.
 
@@ -262,7 +270,7 @@ Original joysticks, original paddles, and the CX78+ controller are supported. Wh
 | --- | --- |
 | Up/Down | Choose an item |
 | Left/Right | Move between pages |
-| Fire 1 | Open a folder or start a game |
+| Fire 1 | Open a menu or folder, activate the selected action, or start a game |
 | Fire 2 | Go back |
 
 ### Return to the menu
@@ -335,7 +343,7 @@ The right-hand panel explains the selected item:
 
 **Cartridge backup selected**
 
-![Menu showing the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
+![Backup cartridge to USB labeled MENU, with the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
 
 The menu includes transparent default icons. To use your own, place an `atari-menu.ini` file in the **root of the USB drive**, with icon paths relative to that root:
 

@@ -78,6 +78,7 @@ static void hs_preview(int page) {
 static void menu_group_actions(void) {
  Entry *entries=GLOBAL(ents,Entry*),temporary;int n=GLOBAL(ne,int),i,j,next=0,selected=GLOBAL(sel,int);
  for(i=0;i<n;i++)if(entries[i].kind==0||entries[i].kind==4){
+  copy(entries[i].tag,sizeof(entries[i].tag),"MENU");
   FN(memcpy,void* (*)(void*,const void*,unsigned))(&temporary,entries+i,sizeof(Entry));
   for(j=i;j>next;j--)FN(memcpy,void* (*)(void*,const void*,unsigned))(entries+j,entries+j-1,sizeof(Entry));
   FN(memcpy,void* (*)(void*,const void*,unsigned))(entries+next,&temporary,sizeof(Entry));
