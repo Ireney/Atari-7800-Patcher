@@ -1,0 +1,29 @@
+# Menu icon format
+
+Menu symbols are flat, single-color artwork on transparent backgrounds. The menu uses the alpha channel as a coverage mask and applies its primary color to the symbol. Shape and color are independent, so a custom icon or logo can use the same accent as the rest of the interface.
+
+The bundled files in `examples/menu-icons/` include:
+
+- `cartridge.svg` and `cartridge.png`: play an inserted cartridge.
+- `backup.svg` and `backup.png`: save a cartridge backup to USB.
+- `usb.svg` and `usb.png`: browse games on a USB drive.
+
+SVG files use `currentColor` and have a red preview color. PNG files are 256 × 256 RGBA images with white RGB values and transparent cutouts. Intermediate alpha values smooth the edges; there are no shaded or multicolored regions.
+
+The menu displays icons in a 200 × 200 area while retaining their aspect ratios. Use transparent RGBA PNGs for custom menu icons. Their original RGB colors are replaced with the primary color; alpha is preserved. The menu does not render SVG files directly, so export SVG edits as transparent PNGs.
+
+Folder artwork in `examples/folder-icons/` includes `Atari 2600.png`, `Atari 7800.png`, and `ROM Backups.png`. The console outlines are by tezar tantular from Noun Project under CC BY 3.0; original 512 × 512 PNGs and attribution are in [assets/noun-project](../assets/noun-project/). Their alpha bounds are fitted proportionally within 208 × 208 and centered on 256 × 256 canvases. Only scale, alignment, and RGB mask color change. The backups folder reuses the existing backup symbol and its editable SVG counterpart.
+
+`tools/build_menu_icons.py` generates the original menu symbols as SVG/PNG pairs and normalizes the licensed console PNGs. It preserves the downloaded source artwork:
+
+```sh
+python3 tools/build_menu_icons.py
+```
+
+The runtime color comes from `menu_primary_color()` in `firmware/romenu_theme.h`, with a default of `#E82020`. Rebuild the embedded menu payloads after changing bundled artwork or the color provider:
+
+```sh
+python3 tools/add_menu_panel.py
+```
+
+Configure top-level icon paths through `atari-menu.ini`, as described in the README. For folders, place a matching-name image inside the folder, such as `Atari 7800/Atari 7800.png`. Folder icons use the same tinting behavior; game box art keeps its own colors and takes precedence.

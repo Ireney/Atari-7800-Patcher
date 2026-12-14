@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" color="#E82020">
+  <defs><mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+    <rect x="40" y="32" width="176" height="192" rx="14" fill="#fff"/>
+    <rect x="60" y="52" width="136" height="66" rx="6" fill="#000"/>
+    <rect x="64" y="148" width="128" height="12" rx="4" fill="#000"/>
+    <rect x="64" y="174" width="96" height="12" rx="4" fill="#000"/>
+  </mask></defs>
+  <rect width="256" height="256" fill="currentColor" mask="url(#shape)"/>
+</svg>

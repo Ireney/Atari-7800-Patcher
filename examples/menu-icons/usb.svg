@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" color="#E82020">
+  <defs><mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+    <rect x="88" y="24" width="80" height="84" rx="8" fill="#fff"/>
+    <rect x="100" y="40" width="16" height="28" rx="2" fill="#000"/>
+    <rect x="140" y="40" width="16" height="28" rx="2" fill="#000"/>
+    <rect x="72" y="92" width="112" height="140" rx="16" fill="#fff"/>
+    <rect x="120" y="120" width="16" height="64" rx="6" fill="#000"/>
+    <ellipse cx="128" cy="210" rx="8" ry="8" fill="#000"/>
+  </mask></defs>
+  <rect width="256" height="256" fill="currentColor" mask="url(#shape)"/>
+</svg>

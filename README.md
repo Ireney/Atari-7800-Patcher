@@ -25,9 +25,12 @@ To play a cartridge, choose the original Atari cartridge menu instead of a ROM.
 
 - **[USB game browser](#usb-game-browser):** browse Atari 2600 and 7800 ROMs in folders up to five levels deep.
 - **[Original cartridges](#original-cartridges):** launch inserted cartridges through Atari’s original menu.
+- **[Cartridge backup](#cartridge-backup):** save an inserted cartridge to USB when the backup option is available in your firmware.
 - **[Controller navigation](#controllers-and-menu-controls):** use original joysticks, original paddles, or the CX78+ controller.
 - **[Return shortcut](#return-to-the-menu):** leave a USB game with Select + Reset.
 - **[Box art](#box-art):** display your own JPG or PNG artwork beside your games.
+- **[Folder icons](#folder-icons):** show a matching-name image for each game folder.
+- **[Menu details and icons](#menu-details-and-icons):** see drive names, game counts, action hints, and configurable menu icons.
 - **[Transition screens](#transition-screens):** see a status message while a game, cartridge, or menu loads.
 
 ## Feature details
@@ -35,6 +38,12 @@ To play a cartridge, choose the original Atari cartridge menu instead of a ROM.
 ### USB game browser
 
 With a flash drive containing supported ROMs connected, the console opens the USB game menu. Browse folders and choose a game to launch it through the console’s built-in RetroArch emulator cores.
+
+**Main menu**
+
+![Main menu preview showing the cartridge options and ATARI GAMES with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png)
+
+This ARM-renderer preview uses an example drive named “Lexar” and includes the customized firmware’s cartridge-backup option. The menu reads your drive’s volume label automatically, showing a name such as **Lexar (870 games)** instead of `usb0 (870)`. Unlabelled drives appear as **USB drive**. The count changes with the games found on your drive.
 
 The menu searches folders up to **five levels deep** and accepts these file types:
 
@@ -47,9 +56,9 @@ The menu searches folders up to **five levels deep** and accepts these file type
 Use `.a78` for Atari 7800 games. You can organize games into folders, for example:
 
 ```text
-2600/
+Atari 2600/
   berzerk.a26
-7800/
+Atari 7800/
   game.a78
 ```
 
@@ -62,6 +71,12 @@ This USB menu patcher targets the **Atari 7800+ with official firmware 2.0.1.7**
 Choose the original Atari cartridge menu from the USB browser to play an inserted cartridge.
 
 Without a flash drive containing usable games, the console falls back to Atari’s original cartridge menu. An inserted cartridge plays through that menu; without a cartridge, Atari’s “no game detected” screen appears.
+
+### Cartridge backup
+
+On customized firmware with **Backup cartridge to USB**, insert your cartridge, select that menu option, and press **Fire**. Keep the cartridge inserted and the console powered on until the backup finishes. The result screen shows the saved filename or explains why the backup could not be completed.
+
+Backups are saved in **ROM Backups** at the root of the USB drive. The folder is created automatically when needed. It also receives `ROM Backups.png`, using the backup icon, unless matching folder artwork already exists. Existing ROM files and custom artwork are preserved.
 
 ### Controllers and menu controls
 
@@ -83,11 +98,104 @@ While playing a USB game, hold the console’s **Select + Reset** buttons togeth
 Put `.jpg` or `.png` artwork in an `images` folder beside the ROM. The image and ROM must have the same base filename:
 
 ```text
-2600/
+Atari 2600/
   berzerk.a26
   images/
     berzerk.jpg
 ```
+
+### Folder icons
+
+Put an image **inside a folder with the same base name as that folder**. For example, the image for `Atari 7800` is `Atari 7800/Atari 7800.png`:
+
+```text
+Atari 2600/
+  Atari 2600.png
+  berzerk.a26
+  images/
+    berzerk.jpg
+Atari 7800/
+  Atari 7800.png
+  game.a78
+ROM Backups/
+  ROM Backups.png
+  cartridge-example.a78
+```
+
+The side panel shows this image when you select the folder. While browsing inside it, the folder image also appears for **Back**, or as a fallback for a game without box art. A game's own box art takes precedence.
+
+PNG, JPG, and JPEG files are recognized, including uppercase extensions; PNG takes precedence. Use transparent RGBA PNGs for flat icons that take the menu's primary color. No metadata entry is needed for folder images. Restart the menu after changing artwork.
+
+The supplied [folder icons](examples/folder-icons/) include Atari 2600 and Atari 7800 console designs and the existing backup symbol named `ROM Backups.png`.
+
+**Atari 2600 folder**
+
+![Atari 2600 folder selected with a flat console icon](docs/images/folder-atari-2600.png)
+
+**Atari 7800 folder**
+
+![Atari 7800 folder selected with a flat console icon](docs/images/folder-atari-7800.png)
+
+**ROM Backups folder**
+
+![ROM Backups selected with the backup icon](docs/images/folder-rom-backups.png)
+
+### Menu details and icons
+
+The right-hand panel explains the selected item:
+
+| Selection | Panel contents |
+| --- | --- |
+| USB drive | Drive name, game count, and “Press Fire to browse” |
+| Atari cartridge menu | Cartridge icon and instructions for playing the inserted cartridge |
+| Backup cartridge to USB, when available | Backup icon and instructions for saving the cartridge to the drive |
+| Folder inside a drive | Matching folder image, folder name, game count, and browsing hint |
+| Game | Existing box art, or folder artwork and game details when box art is unavailable |
+
+**Cartridge menu selected**
+
+![ARM-renderer preview showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png)
+
+**Cartridge backup selected**
+
+![ARM-renderer preview showing the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
+
+The menu includes transparent default icons. To use your own, place an `atari-menu.ini` file in the **root of the USB drive**, with icon paths relative to that root:
+
+```ini
+[cartridge]
+icon=menu-icons/cartridge.png
+
+[backup]
+icon=menu-icons/backup.png
+
+[usb]
+icon=menu-icons/usb.png
+```
+
+Your drive would look like this:
+
+```text
+atari-menu.ini
+menu-icons/
+  cartridge.png
+  backup.png
+  usb.png
+Atari 2600/
+  berzerk.a26
+Atari 7800/
+  game.a78
+```
+
+Copy the supplied [example metadata file](examples/atari-menu.ini) and [transparent icons](examples/menu-icons/) to get started. The flat menu icons appear in red. Use transparent RGBA PNGs for your own icons or logos: their alpha channel defines the shape, and the menu applies its primary color in place of the image’s original colors. Icons are fitted into a 200 × 200 area while preserving their proportions.
+
+Editable SVG versions of the cartridge, backup, and USB symbols are included alongside their PNGs. The Atari console icons use the licensed PNG artwork credited below. Export custom SVG edits as transparent PNGs for the menu; the menu loads PNG files. Game box art retains its original colors.
+
+These three sections control **top-level menu icons only**. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
+
+Omit a section to keep its default icon, or set `icon=none` to hide that icon. Missing or unreadable custom images fall back to the default. Use relative paths without `..` components. Restart the menu after changing the metadata or images.
+
+With multiple drives, each USB-drive entry uses its own metadata. The cartridge and backup menu entries use the first mounted drive’s metadata.
 
 ### Transition screens
 
@@ -110,3 +218,10 @@ The images below are **1280 × 720 previews generated by the transition renderer
 ![Transition preview showing ATARI 7800+ and Returning to menu...](docs/images/transition-menu.png)
 
 Developer documentation is in [DEVELOPING.md](DEVELOPING.md).
+
+## Icon credits
+
+- [Atari 2600](https://thenounproject.com/icon/atari-2600-2012291/) by **tezar tantular**, from Noun Project, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- [Atari 7800](https://thenounproject.com/icon/atari-7800-2012293/) by **tezar tantular**, from Noun Project, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The console artwork is scaled proportionally and centered on 256 × 256 transparent canvases, with white RGB masks for the menu's primary-color tinting. Icon shapes are unchanged. Original sources and attribution are in [assets/noun-project](assets/noun-project/).
