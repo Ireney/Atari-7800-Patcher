@@ -85,3 +85,21 @@ python3 tools/add_menu_panel.py --oem existing-oem.img --output panel-enabled-oe
 The output is an OEM partition image, not an official full updater package. A `romenu.bin.panel-base` copy is saved in that image to support rebuilding an already extended native menu. Neither build command flashes hardware.
 
 The ARM tests cover drive labels and counts, multiple drives, metadata-selected icons, disabled icons, invalid paths, missing-image fallback, game/folder artwork isolation, and returning through the original presentation call. Separate shell tests cover FAT32 labels and unlabelled-drive fallback. The complete native draw function is exercised by the screenshot tool. On sandboxed macOS, Unicorn’s JIT may need execution outside the sandbox.
+
+## Building rkdeveloptool on Mac
+
+Install Apple's Command Line Tools (`xcode-select --install`) and [Homebrew](https://brew.sh/), then build [Rockchip's tool](https://github.com/rockchip-linux/rkdeveloptool):
+
+```sh
+brew install autoconf automake libusb pkg-config
+git clone https://github.com/rockchip-linux/rkdeveloptool.git
+cd rkdeveloptool
+autoreconf -i
+./configure
+make
+mkdir -p "$HOME/.local/bin"
+cp rkdeveloptool "$HOME/.local/bin/"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Add the final `export PATH` line to your shell configuration to make the tool available in future terminals. Return to the [Mac installation guide](docs/install-macos.md) for the firmware preparation and console connection procedure.

@@ -4,22 +4,46 @@ Play your own Atari 2600 and 7800 ROM backups from a USB flash drive, or use you
 
 ## TL;DR — get started
 
-You need an **Atari 7800+**, the official **2.0.1.7 firmware updater**, a **Windows PC with Python 3**, a **FAT32 flash drive**, and a **powered USB-C OTG adapter or suitable USB Y-cable**.
+You need an **Atari 7800+**, the supported **2.0.1.7 firmware image**, **Python 3 on Windows or macOS**, a **FAT32 flash drive**, and a **powered USB-C OTG adapter or suitable USB Y-cable**. Use a USB data cable when connecting the console to your computer for installation.
 
-1. Extract the official firmware updater and copy `patch_atari_usb_menu.py` into its folder.
-2. Open a terminal in that folder and patch the official firmware image:
-
-   ```sh
-   python patch_atari_usb_menu.py Atari_Firmware.img patched.img
-   ```
-
-   Substitute the actual firmware filename if it differs. This patcher checks that the image is the supported Atari 7800+ 2.0.1.7 firmware.
-
-3. Back up the original image outside the updater folder. Rename `patched.img` to the filename the updater expects, normally `Atari_Firmware.img`, then follow the official updater’s instructions to flash the console.
-4. Copy your own `.a26` (2600) and `.a78` (7800) ROM backups onto the FAT32 drive. Connect the drive and console power through the OTG adapter, then start the console.
-5. Choose a game with **Up/Down** and press **Fire 1** to play. Hold the console’s **Select + Reset** buttons for **three seconds** to leave a USB game and return to the menu.
+1. Get the firmware and tools from [Downloads](#downloads).
+2. Follow [Windows installation](#windows-installation) or [Mac installation](#mac-installation) to patch and install the USB menu.
+3. Copy your own `.a26` (2600) and `.a78` (7800) ROM backups onto the FAT32 drive. Connect the drive and console power through the OTG adapter, then start the console.
+4. Choose a game with **Up/Down** and press **Fire 1** to play. Hold the console’s **Select + Reset** buttons for **three seconds** to leave a USB game and return to the menu.
 
 To play a cartridge, choose the original Atari cartridge menu instead of a ROM.
+
+## Downloads
+
+| Download | What to choose |
+| --- | --- |
+| [Windows updater and supported 2.0.1.7 firmware](https://forums.atariage.com/topic/377898-beta-7800-and-pac-man-edition-updater-builds/) | Download **Atari7800_Firmware_Updater_2.0.1.7.exe**, the standard Atari 7800+ package. Extract it to obtain `Atari_Firmware.img`. This is also the source image for patching on a Mac. |
+| [Mac updater installer (.dmg)](https://github.com/lightsixer/Atari-Plus-Update-Tools-for-macOS/releases/download/2.0.1.7-r1/Atari_7800%2B_Update_Tool_2.0.1.7-r1.dmg) · [release page](https://github.com/lightsixer/Atari-Plus-Update-Tools-for-macOS/releases/tag/2.0.1.7-r1) | Community updater by lightsixer, for macOS 11 or later on Intel and Apple Silicon. Use the **7800+** version to install stock firmware; install this project's patched menu using the Mac instructions below. |
+| [Atari’s firmware download and update guide](https://atari.com/blogs/newsroom/updating-atari-firmware) | Official update instructions and stock downloads. The USB patcher requires the specific 2.0.1.7 image above; other versions are rejected. |
+| [Python for Windows](https://www.python.org/downloads/windows/) · [Python for macOS](https://www.python.org/downloads/macos/) | Install Python 3 before running the patcher. |
+| [7-Zip for Windows](https://www.7-zip.org/) · [Homebrew for Mac](https://brew.sh/) | Extract the Windows firmware package without running its installer. On Mac, install `sevenzip` through Homebrew. |
+
+The patcher checks the source image's size and checksum. Do not bypass that check: the firmware bundled inside the Mac updater is a different package and is not accepted as patcher input.
+
+## Windows installation
+
+1. Extract the standard 2.0.1.7 Windows updater with 7-Zip and copy `patch_atari_usb_menu.py` into the extracted folder.
+2. Open a terminal in that folder and run:
+
+   ```sh
+   py -3 patch_atari_usb_menu.py Atari_Firmware.img patched.img
+   ```
+
+   Substitute the extracted firmware filename if it differs.
+
+3. Back up the original image outside the updater folder. Rename `patched.img` to the filename the updater expects, normally `Atari_Firmware.img`.
+4. Run the extracted Atari 7800+ updater and follow its connection, driver, and power-cycle prompts. Keep the console connected until the updater reports success.
+
+## Mac installation
+
+The Python patcher runs natively on macOS. The Windows `.exe` is used only to extract the supported firmware image; you do not need Windows or Wine.
+
+Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, patching, and installation with Rockchip's command-line tool. The Mac graphical updater linked above installs stock firmware; running it alone does not add this project's USB menu.
 
 ## Features
 
