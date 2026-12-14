@@ -117,7 +117,7 @@ python3 patch_atari_usb_menu.py Atari7800_Firmware_Updater/Atari_Firmware.img pa
 
 Then install the resulting `patched.img` using the installation instructions for your platform. Keep quotation marks around messages containing spaces. Accented Latin text such as `José`, `Łukasz`, and `Bereźniak` is supported; the patcher adds missing supported accents using the console font's own letter shapes. Messages are normalized to Unicode NFC and must fit within **63 UTF-8 bytes**. Unsupported characters, including emoji, produce an error instead of a missing-glyph symbol.
 
-The message is stored in the firmware, so changing it requires creating and installing another image from the supported original firmware. Omit `--message` to keep the original cartridge screen without adding a personalized message or USB-status line. `atari-menu.ini` controls menu icons and does not change the personalized message.
+The message is stored in the firmware, so changing it requires creating and installing another image from the supported original firmware. Omit `--message` to leave out the personalized message. **USB connection status is always included**, whether or not you specify a message. `atari-menu.ini` controls menu icons and does not change the personalized message.
 
 When no cartridge is inserted, the screen shows **No Game Detected** and the current USB status:
 

@@ -15,8 +15,12 @@ owner_label_hook:
     ldr ip, =0x1abe8
     blx ip
     adr r8, personalized_message
+    ldrb r0, [r8]
+    cmp r0, #0
+    beq .Lusb_status
     movw r9, #580
     .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
+.Lusb_status:
     adr r8, no_device
     adr r0, external_device
     mov r1, #0

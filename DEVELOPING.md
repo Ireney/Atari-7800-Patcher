@@ -106,7 +106,7 @@ Add the final `export PATH` line to your shell configuration to make the tool av
 
 ## Cartridge personalization
 
-`--message` applies the ARM hook in `firmware/romenu_personalization.S` to the supported original `dmenu2.bin`. It retains the existing version draw and adds a right-aligned message and USB status. The standalone patcher embeds the assembled payload; end users do not need a compiler or Python packages.
+The patcher always applies the ARM hook in `firmware/romenu_personalization.S` to the supported original `dmenu2.bin`. It retains the existing version draw and adds USB status. `--message` optionally adds a right-aligned message; an empty message slot skips that draw without affecting USB status. The standalone patcher embeds the assembled payload; end users do not need a compiler or Python packages.
 
 Rebuild the embedded hook after editing its source:
 

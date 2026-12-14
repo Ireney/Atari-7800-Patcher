@@ -82,7 +82,7 @@ class PersonalizationTests(unittest.TestCase):
         self.assertEqual(offset, self.patcher['PERSONALIZATION_MESSAGE_OFFSET'])
 
     def test_arm_message_status_alignment_and_original_draw_preserved(self):
-        for name in ('Alex', 'José', 'Irek Bereźniak', 'Łukasz Żółć', 'a'*63):
+        for name in (None, 'Alex', 'José', 'Irek Bereźniak', 'Łukasz Żółć', 'a'*63):
             for connected, status in (((), 'USB: No device'),
                                       (('/sys/bus/usb/devices/1-1',), 'USB: Device connected'),
                                       (('/sys/bus/usb/devices/1-1','/sys/block/sda'), 'USB: Drive detected')):
@@ -95,7 +95,7 @@ class PersonalizationTests(unittest.TestCase):
             u.mem_map(address,size)
         payload = bytearray(zlib.decompress(base64.b64decode(self.patcher['PERSONALIZATION'])))
         offset = self.patcher['PERSONALIZATION_MESSAGE_OFFSET']
-        encoded = name.encode()
+        encoded = name.encode() if name is not None else b""
         payload[offset:offset+64] = encoded+bytes(64-len(encoded))
         u.mem_write(0x1cb98, bytes(payload))
         u.mem_write(0x500000,b'2.0.1.7\0')
@@ -135,9 +135,11 @@ class PersonalizationTests(unittest.TestCase):
         self.assertEqual(u.reg_read(UC_ARM_REG_PC),0x600000)
         self.assertEqual(u.reg_read(UC_ARM_REG_SP),0x70ff00)
         for reg,value in saved.items():self.assertEqual(u.reg_read(reg),value)
-        self.assertEqual(draws,[('2.0.1.7',1110,620,0x500300,0x500100,0x500200),
-                                (name,1180-len(name)*10,580,0x500300,0x500100,0x500200),
-                                (status,1180-len(status)*10,600,0x500300,0x500100,0x500200)])
+        expected = [('2.0.1.7',1110,620,0x500300,0x500100,0x500200)]
+        if name is not None:
+            expected.append((name,1180-len(name)*10,580,0x500300,0x500100,0x500200))
+        expected.append((status,1180-len(status)*10,600,0x500300,0x500100,0x500200))
+        self.assertEqual(draws, expected)
 
 
 if __name__ == '__main__':
