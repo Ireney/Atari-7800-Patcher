@@ -2,51 +2,83 @@
 
 Play your own Atari 2600 and 7800 ROM backups from a USB flash drive, or use your original cartridges, on an Atari 7800+.
 
-The patch adds a USB game browser with folders, box art, controller navigation, and a shortcut back to the menu. Games run through the console’s built-in RetroArch emulator cores.
+## TL;DR — get started
 
-## What you need
+You need an **Atari 7800+**, the official **2.0.1.7 firmware updater**, a **Windows PC with Python 3**, a **FAT32 flash drive**, and a **powered USB-C OTG adapter or suitable USB Y-cable**.
 
-- An Atari 7800+ and the official **2.0.1.7** firmware image supported by this patcher.
-- A powered USB-C OTG adapter or suitable USB Y-cable to connect the console’s power and flash drive.
-- A USB flash drive formatted as **FAT32**.
-- A Windows PC for the official firmware updater, and Python 3 to run the patcher.
-- Your own game cartridges or ROM backups.
-
-The patcher checks the firmware image before making changes. Other firmware versions and console models require their corresponding patchers; this USB menu patcher targets the 7800+.
-
-## Install
-
-1. Download the official Atari 7800+ firmware updater for version 2.0.1.7 and extract it.
-2. Install Python 3, then copy `patch_atari_usb_menu.py` into the extracted updater folder.
-3. Open a terminal in that folder and run:
+1. Extract the official firmware updater and copy `patch_atari_usb_menu.py` into its folder.
+2. Open a terminal in that folder and patch the official firmware image:
 
    ```sh
    python patch_atari_usb_menu.py Atari_Firmware.img patched.img
    ```
 
-   Use the actual filename of the official firmware image if it differs.
+   Substitute the actual firmware filename if it differs. This patcher checks that the image is the supported Atari 7800+ 2.0.1.7 firmware.
 
-4. Keep a backup of the original firmware image. Move it out of the updater folder, then rename `patched.img` to the filename the updater expects, normally `Atari_Firmware.img`.
-5. Follow the official updater’s instructions to update the console.
-6. Copy your ROMs onto the FAT32 flash drive and connect it through the powered OTG adapter.
+3. Back up the original image outside the updater folder. Rename `patched.img` to the filename the updater expects, normally `Atari_Firmware.img`, then follow the official updater’s instructions to flash the console.
+4. Copy your own `.a26` (2600) and `.a78` (7800) ROM backups onto the FAT32 drive. Connect the drive and console power through the OTG adapter, then start the console.
+5. Choose a game with **Up/Down** and press **Fire 1** to play. Hold the console’s **Select + Reset** buttons for **three seconds** to leave a USB game and return to the menu.
 
-## Choose and play games
+To play a cartridge, choose the original Atari cartridge menu instead of a ROM.
 
-With a flash drive containing supported ROMs connected, the console opens the USB game menu. Browse folders and choose a game, or select the original Atari cartridge menu to play an inserted cartridge.
+## Features
 
-The menu accepts `.a26`, `.a78`, and `.bin` files and searches folders up to five levels deep. Use `.a78` for Atari 7800 games; `.bin` files are launched as Atari 2600 games.
+- **[USB game browser](#usb-game-browser):** browse Atari 2600 and 7800 ROMs in folders up to five levels deep.
+- **[Original cartridges](#original-cartridges):** launch inserted cartridges through Atari’s original menu.
+- **[Controller navigation](#controllers-and-menu-controls):** use original joysticks, original paddles, or the CX78+ controller.
+- **[Return shortcut](#return-to-the-menu):** leave a USB game with Select + Reset.
+- **[Box art](#box-art):** display your own JPG or PNG artwork beside your games.
+- **[Transition screens](#transition-screens):** see a status message while a game, cartridge, or menu loads.
 
-- **Up/Down:** choose an item.
-- **Left/Right:** move between pages.
-- **Fire 1:** open a folder or start a game.
-- **Fire 2:** go back.
-- **Select + Reset:** hold the console buttons together for three seconds to leave a running USB game and return to the menu.
+## Feature details
 
-Original joysticks, original paddles, and the CX78+ controller are supported. When using paddles, press Fire to establish player 1.
+### USB game browser
+
+With a flash drive containing supported ROMs connected, the console opens the USB game menu. Browse folders and choose a game to launch it through the console’s built-in RetroArch emulator cores.
+
+The menu searches folders up to **five levels deep** and accepts these file types:
+
+| File extension | Console |
+| --- | --- |
+| `.a26` | Atari 2600 |
+| `.a78` | Atari 7800 |
+| `.bin` | Launched as Atari 2600 |
+
+Use `.a78` for Atari 7800 games. You can organize games into folders, for example:
+
+```text
+2600/
+  berzerk.a26
+7800/
+  game.a78
+```
+
+Keep the drive formatted as FAT32 and connect it through a powered USB-C OTG adapter or suitable USB Y-cable so the console receives power while accessing the drive.
+
+This USB menu patcher targets the **Atari 7800+ with official firmware 2.0.1.7**. Other console models and firmware versions require their corresponding patchers.
+
+### Original cartridges
+
+Choose the original Atari cartridge menu from the USB browser to play an inserted cartridge.
 
 Without a flash drive containing usable games, the console falls back to Atari’s original cartridge menu. An inserted cartridge plays through that menu; without a cartridge, Atari’s “no game detected” screen appears.
 
-## Add box art
+### Controllers and menu controls
+
+Original joysticks, original paddles, and the CX78+ controller are supported. When using paddles, press **Fire** to establish player 1.
+
+| Control | Action |
+| --- | --- |
+| Up/Down | Choose an item |
+| Left/Right | Move between pages |
+| Fire 1 | Open a folder or start a game |
+| Fire 2 | Go back |
+
+### Return to the menu
+
+While playing a USB game, hold the console’s **Select + Reset** buttons together for **three seconds**. The game closes and the USB menu returns, so you can choose another game without cycling the console’s power.
+
+### Box art
 
 Put `.jpg` or `.png` artwork in an `images` folder beside the ROM. The image and ROM must have the same base filename:
 
@@ -57,11 +89,13 @@ Put `.jpg` or `.png` artwork in an `images` folder beside the ROM. The image and
     berzerk.jpg
 ```
 
-## Transition screens
+### Transition screens
 
-When starting a ROM, starting a cartridge through Atari’s menu, or returning to the USB menu, a short status screen replaces the previous framebuffer image. No button press is needed; the next game or menu takes over automatically. These messages indicate a transition, rather than a percentage or estimated loading time.
+Short status screens appear when starting a USB game, starting a cartridge through Atari’s menu, or returning to the USB menu. No button press is needed; the next game or menu takes over automatically.
 
-The following are **1280 × 720 framebuffer previews generated by the transition renderer**, not HDMI captures from a console. The amount of time each screen is visible depends on the display handoff.
+These messages identify the transition; they do not show a percentage or estimated loading time. How long they remain visible depends on the display handoff.
+
+The images below are **1280 × 720 previews generated by the transition renderer**, rather than HDMI captures from a console.
 
 **Starting a USB game**
 
@@ -75,6 +109,4 @@ The following are **1280 × 720 framebuffer previews generated by the transition
 
 ![Transition preview showing ATARI 7800+ and Returning to menu...](docs/images/transition-menu.png)
 
-## Development
-
-See [DEVELOPING.md](DEVELOPING.md) for payload maintenance, screenshot generation, and developer checks.
+Developer documentation is in [DEVELOPING.md](DEVELOPING.md).
