@@ -16,7 +16,16 @@ def render_frame(machine, fonts):
     screen = Image.new('RGBA',(1280,720),(0,0,0,255))
     draw = ImageDraw.Draw(screen)
     for op in machine.ops:
-        if op[0]=='rect':
+        if op[0]=='mask':
+            _,(x,y,w,h),(sw,sh,pixels),*source=op
+            icon=Image.frombytes('RGBA',(sw,sh),pixels)
+            if source and source[0]:
+                sx,sy,sw,sh=source[0];icon=icon.crop((sx,sy,sx+sw,sy+sh))
+            screen.alpha_composite(icon.resize((w,h),Image.Resampling.LANCZOS),(x,y))
+        elif op[0]=='veil':
+            _,(x,y,w,h),color=op
+            screen.alpha_composite(Image.new('RGBA',(w,h),color),(x,y))
+        elif op[0]=='rect':
             _,(x,y,w,h),color = op
             draw.rectangle((x,y,x+w-1,y+h-1),fill=color)
         elif op[0]=='text':
@@ -25,11 +34,53 @@ def render_frame(machine, fonts):
             while maxwidth>0 and value and draw.textlength(value,font=face)>maxwidth:
                 value = value[:-1]
             if center:
-                x -= round(draw.textlength(value,font=face)/2)
+                x -= round(draw.textlength(value,font=face)/(2 if center==1 else 1))
             rgba = (color&255,(color>>8)&255,(color>>16)&255,255)
+            # Center visible glyphs within native header/footer and list rows.
+            box=face.getbbox(value);ink=box[3]-box[1]
+            if font_id==4:y=618-ink//2
+            elif y<72:y=(72-ink)//2
+            elif y>=650:
+                # Both lines share a compact, vertically centered footer block.
+                line_height=face.getmetrics()[0]+face.getmetrics()[1]
+                top=650+(70-(line_height*2+1))//2-3
+                y=top+(0 if y<680 else line_height+1)+(line_height-ink)//2
+            elif 40<=x<=190 and y<570:
+                row=round((y-95)/45);y=92+row*45+(42-ink)//2
             draw.text((x,y),value,font=face,fill=rgba,anchor='lt')
+        elif op[0]=='marquee':
+            _,(value,font_id,color),(offset,vertical,width,height),(x,y,_,_) = op
+            layer=Image.new('RGBA',(width,height))
+            if x in (106,126,145):
+                box=fonts[font_id].getbbox(value);y=92+round((y-95)/45)*45+(42-(box[3]-box[1]))//2
+            ImageDraw.Draw(layer).text((-offset,-vertical),value,font=fonts[font_id],fill=(color&255,(color>>8)&255,(color>>16)&255,255),anchor='lt')
+            screen.alpha_composite(layer,(x,y))
         elif op[0]=='image':
-            _,path,(x,y,w,h),tint = op
+            _,path,(x,y,w,h),tint = op[:4]
+            if path in machine.visual_assets:
+                icon=Image.open(machine.visual_assets[path]).convert('RGBA')
+                if Path(path).stem==Path(path).parent.name:
+                    alpha=icon.getchannel('A');icon=Image.new('RGBA',icon.size,(*tint,255));icon.putalpha(alpha)
+                if Path(path).stem=='background':
+                    # Host equivalent of the ARM pixel veil, for full-resolution
+                    # screenshot assets (the ARM tests execute it on pixel fixtures).
+                    channels=icon.split();shaded=[]
+                    for channel,base in zip(channels[:3],(28,34,44)):
+                        rows=[]
+                        for row in range(icon.height):
+                            weight=72-(row*54//max(1,icon.height-1))
+                            sx,sy,sw,sh=op[4]
+                            if sy+sh*650//720<=row<sy+sh:weight=72
+                            line=channel.crop((0,row,icon.width,row+1)).point([(v*weight+base*(256-weight))>>8 for v in range(256)])
+                            rows.append(line)
+                        layer=Image.new('L',icon.size)
+                        for row,line in enumerate(rows):layer.paste(line,(0,row))
+                        shaded.append(layer)
+                    icon=Image.merge('RGBA',(*shaded,channels[3]))
+                if len(op)>4 and op[4]:
+                    sx,sy,sw,sh=op[4];icon=icon.crop((sx,sy,sx+sw,sy+sh))
+                screen.alpha_composite(icon.resize((w,h),Image.Resampling.LANCZOS),(x,y))
+                continue
             name=Path(path).name.replace('romenu-icon-','')
             if name in ('atari2600.png','atari7800.png'):
                 asset=ROOT/'examples/folder-icons'/('Atari '+name[5:9]+'.png')
@@ -51,7 +102,15 @@ def main():
     inputs=parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument('--oem', type=Path)
     inputs.add_argument('--firmware', type=Path)
+    parser.add_argument('--game-assets',type=Path,help='Optional companion folder for the game detail preview')
+    parser.add_argument('--game-preview-output',type=Path,help='Save only the supplied game preview at this path')
+    parser.add_argument('--game-preview-back',action='store_true',help='Preview Back selected inside the game directory')
+    parser.add_argument('--game-preview-cover-only',action='store_true',help='Preview the initial cover after 100 ms, before metadata loads')
+    parser.add_argument('--game-preview-elapsed-ms',type=int,default=0,help='Additional idle time after rich details load, to preview scrolling')
     args = parser.parse_args()
+    if args.game_preview_elapsed_ms<0:parser.error('--game-preview-elapsed-ms must be nonnegative')
+    if args.game_preview_output and not args.game_assets:
+        parser.error('--game-preview-output requires --game-assets')
     patcher = load_patcher()
     if args.oem:
         fs = patcher['Ext2'](bytearray(args.oem.read_bytes()))
@@ -65,7 +124,7 @@ def main():
         fs=patcher['Ext2'](bytearray(raw[start:start+patcher['OEMLEN']]))
         font=fs.read(fs.lookup('/vendor/bin/default.ttf'))
     native=zlib.decompress(base64.b64decode(patcher['PANEL_BASE']))
-    fonts = {i: ImageFont.truetype(BytesIO(font),size) for i,size in ((1,22),(2,30),(3,44))}
+    fonts = {i: ImageFont.truetype(BytesIO(font),size) for i,size in ((1,22),(2,30),(3,44),(4,18))}
     with tempfile.TemporaryDirectory() as temp:
         base, binary = Path(temp)/'base.bin',Path(temp)/'menu.bin'
         base.write_bytes(native)
@@ -83,8 +142,31 @@ def main():
                                            ('Atari 7800','folder-atari-7800'),
                                            ('ROM Backups','folder-rom-backups'))):
             scenarios.append((key,'/media/usb0',folder_entries,index+1,name))
+        scenarios.append(('game-details','/media/usb0/Atari 7800',[
+            (1,'Back','<<',-1,''),
+            (3,'Ballblazer (USA)','7800',0,'/media/usb0/Atari 7800/Ballblazer (USA).a78')],1,None))
         for key,current,entries,selected,folder_art in scenarios:
+            if args.game_preview_output and key!='game-details':continue
+            if key=='game-details' and args.game_preview_back:selected=0
+            if key=='game-details' and args.game_assets and args.game_assets.name.endswith('.assets'):
+                filename=args.game_assets.name[:-7]
+                entries[1]=(3,Path(filename).stem,'7800',0,current+'/'+filename)
             machine = MenuMachine(binary,dict(report['exports'],draw=0x22cb0))
+            machine.fonts=fonts
+            if key=='game-details':
+                if args.game_preview_back:
+                    folder_path=current+'/'+Path(current).name+'.png'
+                    machine.files[folder_path]=b'folder icon';machine.visual_assets[folder_path]=ROOT/'examples/folder-icons/Atari 7800.png'
+                for system in ('2600','7800'):
+                    machine.files['/oem/vendor/bin/romenu-icon-atari'+system+'.png']=b'console mask'
+            if key=='game-details':
+                source=args.game_assets or ROOT/'examples/game-details/Ballblazer (USA).a78.assets'
+                machine.files[entries[1][4]+'.assets/metadata.ini']=(source/'metadata.ini').read_bytes()
+                for asset in source.iterdir():
+                    if asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
+                    path=entries[1][4]+'.assets/'+asset.name
+                    machine.files[path]=b'image';machine.visual_assets[path]=asset
+                    with Image.open(asset) as im:machine.image_sizes[path]=im.size
             machine.files['/tmp/romenu-drives.tsv'] = b'/media/usb0\tLexar\n'
             if folder_art:
                 path='/media/usb0/'+folder_art+'/'+folder_art+'.png'
@@ -99,13 +181,20 @@ def main():
             import struct
             for index,(kind,name,tag,count,path) in enumerate(entries):
                 machine.u.mem_write(machine.entries+924*index,struct.pack('<i300s16si600s',kind,name.encode(),tag.encode(),count,path.encode()))
-            machine.call('draw',[])
+                if kind==3:machine.game_record(count,path,tag)
+            machine.call('menu_draw',[])
+            if key=='game-details':
+                machine.ticks+=100 if args.game_preview_cover_only else 1000;machine.ops.clear();machine.call('menu_draw',[])
+                if not args.game_preview_cover_only:
+                    machine.ticks+=500+args.game_preview_elapsed_ms;machine.ops.clear();machine.call('menu_draw',[])
             screen = render_frame(machine,fonts)
-            out = ROOT/'docs/images'/(f'{key}.png' if key.startswith('folder-') else f'menu-panel-{key}.png')
+            out = ROOT/'docs/images'/(f'{key}.png' if key.startswith('folder-') or key=='game-details' else f'menu-panel-{key}.png')
+            if key=='game-details' and args.game_preview_output:out=args.game_preview_output
             screen.convert('RGB').save(out)
             if key=='usb':
                 screen.convert('RGB').save(ROOT/'docs/images/main-menu-preview.png')
             print(out)
+            if args.game_preview_output:return
         score_scenarios = [
             ('high-scores-systems', [], 1, None),
             ('high-scores-2600', [1], 2, None),

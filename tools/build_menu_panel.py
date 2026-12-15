@@ -44,12 +44,30 @@ def build(binary, output):
         assert imports['snprintf'] == 0x24510
         symbols.update(imports)
         segments = list(elf.iter_segments())
-        executable = next((i, s) for i, s in enumerate(segments)
-                          if s['p_type'] == 'PT_LOAD' and s['p_flags'] & 1)
-        index, segment = executable
+        # Linux maps entire pages, not just each segment's byte range. Extending
+        # .text toward the following data segment can silently be overwritten by
+        # that segment's page mapping (and its RELRO protection). Give the payload
+        # its own mapping after all original load segments instead. Move the
+        # program-header table into an expanded read-only header mapping. Linux
+        # 4.4 computes AT_PHDR from the first load address plus e_phoff, so merely
+        # placing a relocated PT_PHDR in the extension mapping does not work.
         offset = align(len(old), 4096)
-        base = segment['p_vaddr'] + offset-segment['p_offset']
+        mapping_base = align(max(s['p_vaddr']+s['p_memsz'] for s in segments
+                                 if s['p_type']=='PT_LOAD'),4096)
         phoff, phsize = elf['e_phoff'], elf['e_phentsize']
+        assert phsize==32
+        table_size=(len(segments)+1)*phsize
+        header_index=next(i for i,s in enumerate(segments) if s['p_type']=='PT_LOAD')
+        header=segments[header_index]
+        assert header['p_offset']==0 and header['p_flags']==4
+        table_vaddr=header['p_vaddr']+offset
+        header_size=offset+table_size
+        next_load_page=min(s['p_vaddr']&~4095 for i,s in enumerate(segments)
+                           if s['p_type']=='PT_LOAD' and i!=header_index)
+        if align(header['p_vaddr']+header_size,4096)>next_load_page:
+            raise ValueError('Not enough room for Linux 4.4-compatible ELF headers')
+        payload_offset=align(offset+table_size,4096)
+        base=mapping_base
         draw_start = symbols['draw']
         draw_size = next(s['st_size'] for s in elf.get_section_by_name('.symtab').iter_symbols()
                          if s.name == 'draw')
@@ -68,14 +86,35 @@ def build(binary, output):
                 displacement -= 1 << 26
             target = site+8+displacement
             targets={symbols['text']:'menu_text', imports['SDL_RenderPresent']:'menu_present',
-                     imports['SDL_SetRenderDrawColor']:'menu_color'}
+                     imports['SDL_SetRenderDrawColor']:'menu_color', imports['SDL_RenderCopy']:'menu_copy',
+                     imports['SDL_RenderFillRect']:'menu_fill'}
             if target in targets:
                 patches.append((site,file_offset(site),targets[target],True))
         assert sum(p[2] == 'menu_text' for p in patches) == 8
         assert sum(p[2] == 'menu_present' for p in patches) == 1
         assert sum(p[2] == 'menu_color' for p in patches) >= 2
+        assert sum(p[2] == 'menu_copy' for p in patches) == 1
+        assert sum(p[2] == 'menu_fill' for p in patches) == 5
+        scan = next(s for s in elf.get_section_by_name('.symtab').iter_symbols() if s.name=='scan')
+        for site in range(scan['st_value'],scan['st_value']+scan['st_size'],4):
+            instruction=struct.unpack_from('<I',old,file_offset(site))[0]
+            if instruction>>24!=0xeb:continue
+            displacement=(instruction&0xffffff)<<2
+            if displacement&(1<<25):displacement-=1<<26
+            if site+8+displacement==imports['readdir']:
+                patches.append((site,file_offset(site),'menu_readdir',True))
+        assert sum(p[2] == 'menu_readdir' for p in patches) == 1
+        main = next(s for s in elf.get_section_by_name('.symtab').iter_symbols() if s.name=='main')
+        for site in range(main['st_value'],main['st_value']+main['st_size'],4):
+            instruction=struct.unpack_from('<I',old,file_offset(site))[0]
+            if instruction>>24!=0xeb:continue
+            displacement=(instruction&0xffffff)<<2
+            if displacement&(1<<25):displacement-=1<<26
+            if site+8+displacement==imports['SDL_Delay']:
+                patches.append((site,file_offset(site),'menu_delay',True))
+        assert sum(p[2] == 'menu_delay' for p in patches) == 1
         # Redirect navigation callers, leaving original functions callable by the hooks.
-        navigation={symbols['enter']:'menu_enter',symbols['act']:'menu_act',symbols['go_up']:'menu_up'}
+        navigation={symbols['enter']:'menu_enter',symbols['act']:'menu_act',symbols['go_up']:'menu_up',symbols['draw']:'menu_draw'}
         for function in elf.get_section_by_name('.symtab').iter_symbols():
             if function['st_info']['type']!='STT_FUNC' or not function['st_size']:
                 continue
@@ -88,6 +127,7 @@ def build(binary, output):
                 if target in navigation:patches.append((site,file_offset(site),navigation[target],instruction>>24==0xeb))
         for name in navigation.values():
             assert any(p[2]==name for p in patches),name
+        assert sum(p[2]=='menu_draw' for p in patches)==2
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             header = '\n'.join(f'#define ADDR_{name} 0x{addr:x}u' for name, addr in symbols.items()
@@ -145,13 +185,21 @@ def build(binary, output):
                         else:
                             raise ValueError(f'Unsupported ARM relocation {kind}')
                         struct.pack_into('<I', payload, pos, value)
-                exports = {s.name: resolved[i] for i, s in enumerate(symtab.iter_symbols()) if i in resolved and s.name in ('menu_text','menu_present','menu_color','menu_enter','menu_act','menu_up','hs_show','hs_load')}
-        # Extend the existing executable mapping into unused virtual address space.
-        next_mapping = min(s['p_vaddr'] for s in segments if s['p_type'] == 'PT_LOAD' and s['p_vaddr'] > segment['p_vaddr'])
-        assert base+len(payload) < next_mapping
-        result = bytearray(old)+bytes(offset-len(old))+payload+b'ROMENU_PANEL_V1\0'
-        size = len(result)-segment['p_offset']
-        struct.pack_into('<III', result, phoff+index*phsize+16, size, size, 7)
+                exports = {s.name: resolved[i] for i, s in enumerate(symtab.iter_symbols()) if i in resolved and s.name in ('menu_text','menu_present','menu_color','menu_copy','menu_fill','menu_readdir','menu_delay','menu_draw','menu_enter','menu_act','menu_up','hs_show','hs_load')}
+        result = bytearray(old)+bytes(payload_offset-len(old))+payload+b'ROMENU_PANEL_V1\0'
+        size = len(result)-payload_offset
+        for i,segment in enumerate(segments):
+            start=offset+i*phsize
+            result[start:start+phsize]=old[phoff+i*phsize:phoff+(i+1)*phsize]
+            if i==header_index:
+                struct.pack_into('<II',result,start+16,header_size,header_size)
+            if segment['p_type']=='PT_PHDR':
+                struct.pack_into('<8I',result,start,6,offset,table_vaddr,table_vaddr,
+                                 table_size,table_size,4,4)
+        struct.pack_into('<8I',result,offset+len(segments)*phsize,
+                         1,payload_offset,mapping_base,mapping_base,size,size,7,4096)
+        struct.pack_into('<I',result,28,offset)  # ELF32 e_phoff
+        struct.pack_into('<H',result,44,len(segments)+1)  # ELF32 e_phnum
         for site, pos, name, link in patches:
             struct.pack_into('<I', result, pos, branch(site, exports[name],link))
         # A connected USB drive may contain only score backups, without ROMs.
@@ -161,7 +209,7 @@ def build(binary, output):
         struct.pack_into('<I',result,file_offset(empty_site),branch(empty_site,0x21048,False))
         output.write_bytes(result)
         return {'source_sha256': hashlib.sha256(old).hexdigest(), 'sha256': hashlib.sha256(result).hexdigest(),
-                'base': base, 'payload_size': len(payload), 'exports': exports, 'patched_calls': len(patches)}
+                'base': base, 'mapping_base': mapping_base, 'payload_size': len(payload), 'exports': exports, 'patched_calls': len(patches)}
 
 
 if __name__ == '__main__':

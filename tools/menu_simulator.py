@@ -13,9 +13,28 @@ class MenuMachine:
         self.u.mem_map(0x200000, 0x100000)
         self.u.mem_map(0x300000, 0x200000)
         with binary.open('rb') as handle:
-            for segment in ELFFile(handle).iter_segments():
+            raw=handle.read();handle.seek(0)
+            elf=ELFFile(handle);segments=list(elf.iter_segments())
+            for segment in segments:
                 if segment['p_type'] == 'PT_LOAD':
-                    self.u.mem_write(segment['p_vaddr'], segment.data())
+                    # Match Linux's page-sized file mappings, including bytes
+                    # before p_vaddr and after p_filesz. Byte-only loading hid
+                    # collisions with the extension's former .text mapping.
+                    start=segment['p_vaddr'] & ~4095
+                    offset=segment['p_offset'] & ~4095
+                    end=(segment['p_vaddr']+segment['p_filesz']+4095) & ~4095
+                    size=end-start
+                    self.u.mem_write(start,raw[offset:offset+size].ljust(size,b'\0'))
+                    if segment['p_memsz']>segment['p_filesz']:
+                        zero=segment['p_vaddr']+segment['p_filesz']
+                        end=(segment['p_vaddr']+segment['p_memsz']+4095) & ~4095
+                        self.u.mem_write(zero,bytes(end-zero))
+            first=next(s for s in segments if s['p_type']=='PT_LOAD')
+            phdr=first['p_vaddr']-first['p_offset']+elf['e_phoff']
+            size=elf['e_phnum']*elf['e_phentsize']
+            expected=raw[elf['e_phoff']:elf['e_phoff']+size]
+            if bytes(self.u.mem_read(phdr,size))!=expected:
+                raise ValueError('ELF program headers are not mapped at Linux 4.4 AT_PHDR')
         self.exports, self.draws, self.images, self.copies = exports, [], [], []
         self.exit_code = None
         self.ticks = 1000
@@ -31,7 +50,20 @@ class MenuMachine:
         self.surface_layout = "RGBA"
         self.image_tint = (255,255,255)
         self.textures = {}
+        self.texture_serial = 0
+        self.veils = {}
+        self.masks = {}
         self.bad_images = set()
+        self.visual_assets = {}
+        self.image_sizes = {}
+        self.directory_entries = []
+        self.sources = []
+        self.opens = []
+        self.fonts = None
+        self.text_specs = {}
+        self.text_renders = 0
+        self.text_delay_once = 0
+        self.draw_calls = 0
         self.files = {'/tmp/romenu-drives.tsv': b'/media/usb0\tATARI GAMES\n/media/usb1\tSECOND DRIVE\n',
                       '/media/usb0/atari-menu.ini': config.encode()}
         self.descriptors = {}
@@ -40,6 +72,8 @@ class MenuMachine:
         self.write(0x44fac, 1)
         self.write(0x44b98, 0)
         self.write(0x44b90, 1)
+        self.write(0x44b84,1);self.write(0x44b88,3);self.write(0x44b8c,2)
+        self.u.mem_write(0x44b94,b'\x01');self.u.mem_write(0x44980,b'/media\0')
         self.u.hook_add(UC_HOOK_CODE, self.hook)
 
     def write(self, address, value):
@@ -57,17 +91,56 @@ class MenuMachine:
     def entry(self, kind=2, name='usb0', path='/media/usb0', count=870, tag='DIR'):
         data = struct.pack('<i300s16si600s', kind, name.encode(), tag.encode(), count, path.encode())
         self.u.mem_write(self.entries, data)
+        if kind==3:
+            self.game_record(count,path,tag)
+
+    def game_record(self, count, path, tag):
+        index=max(0,count)
+        self.write(0x4497c,0x340000);self.write(0x44978,index+1)
+        directory,_,filename=path.rpartition('/')
+        for address,value in ((0x350000,directory),(0x350400,filename.rsplit('.',1)[0]),(0x350800,path)):
+            self.u.mem_write(address,value.encode()+b'\0')
+        self.u.mem_write(0x340000+index*16,struct.pack('<4I',0x350000,0x350400,0x350800,tag=='7800'))
 
     def hook(self, u, address, size, data):
         if address == 0x10000:
             u.emu_stop()
             return
+        if address not in {0x222c8,0x22cb0,0x24620,0x244d0,0x245b0,0x24780,0x24790,0x24418,0x24610,0x24650,0x24770,0x24520,0x22320,0x23fec,0x24510,0x24530,0x245f0,0x246e0,0x246b0,0x24600,0x245c0,0x245d0,0x245e0,0x246f0,0x24710,0x24720,0x24740,0x246d0,0x246c0,0x24700,0x24750,0x24730}:return
         regs = [u.reg_read(r) for r in (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)]
         r0,r1,r2,r3 = regs
         sp = u.reg_read(UC_ARM_REG_SP)
         result = 0
         if address == 0x222c8:
             self.exit_code=r0;u.emu_stop();return
+        elif address == 0x22cb0:
+            self.draw_calls += 1
+            return
+        elif address == 0x24620:
+            self.ticks += r0
+        elif address == 0x244d0:
+            if self.directory_entries:
+                entry = self.directory_entries.pop(0)
+                u.mem_write(0x3e0000, bytes(10)+bytes([entry[0]])+entry[1].encode()+b'\0')
+                result = 0x3e0000
+        elif address == 0x245b0:
+            result=5 if r1==128 else 4
+        elif address == 0x24780:
+            value = self.string(r1)
+            width = round(self.fonts[r0].getlength(value)) if self.fonts else len(value)*12
+            self.write(r2,width);self.write(r3,{1:26,2:36,3:52,4:22,5:150}.get(r0,26))
+        elif address == 0x24790:
+            value=self.string(r1)
+            self.text_renders+=1
+            width=256 if r0==5 else round(self.fonts[r0].getlength(value)) if self.fonts else len(value)*12
+            self.current_image='text:'+value
+            self.text_specs[self.current_image]=(value,r0,r2)
+            result=0x3f0000
+            format_address=0x3f1000
+            u.mem_write(format_address,struct.pack('<II4B4I8B',0,0,32,4,0,0,0xff,0xff00,0xff0000,0xff000000,0,0,0,0,0,8,16,24))
+            height={1:26,2:36,3:52,4:22,5:150}.get(r0,26)
+            u.mem_write(result,struct.pack('<6I',0,format_address,width,height,width*4,0x400000))
+            u.mem_write(0x400000,b'\xff'*(width*height*4))
         elif address == 0x24418:
             self.files[self.string(r0)]=self.string(r1).encode()
         elif address == 0x24610:
@@ -90,6 +163,7 @@ class MenuMachine:
             y,maxwidth,center = struct.unpack('<III', u.mem_read(sp,12))
             self.draws.append((self.string(r1),r3,y,r2,maxwidth,center))
             self.ops.append(("text", self.string(r1),r0,r3,y,r2,maxwidth,center))
+            self.ticks+=self.text_delay_once;self.text_delay_once=0
         elif address == 0x24510:  # snprintf
             fmt = self.string(r2)
             values = [r3]+list(struct.unpack('<8I',u.mem_read(sp,32)))
@@ -115,6 +189,7 @@ class MenuMachine:
             result = (a>b)-(a<b)
         elif address == 0x245c0:
             name = self.string(r0)
+            self.opens.append(name)
             if name in self.files:
                 result = len(self.descriptors)+3
                 self.descriptors[result] = self.files[name]
@@ -126,6 +201,8 @@ class MenuMachine:
             result = len(payload)
         elif address == 0x245e0:
             pass
+        elif address == 0x246f0:
+            result=len(self.descriptors[r0])
         elif address == 0x24710:
             name = self.string(r0)
             self.images.append(name)
@@ -142,16 +219,35 @@ class MenuMachine:
                 if palette_address:
                     u.mem_write(palette_address,struct.pack('<II',2,0x3f3100))
                     u.mem_write(0x3f3100,bytes.fromhex('ffffffff ffffff80'))
-                u.mem_write(result,struct.pack('<6I',0,format_address,2,2,8,self.surface_pixels))
-                u.mem_write(self.surface_pixels,bytes.fromhex('ffffffff ffffff80 ffffff00 ffffff40'))
+                width,height=self.image_sizes.get(name,(2,2))
+                small=width*height<=1024
+                pitch=width*4 if small else 8
+                u.mem_write(result,struct.pack('<6I',0,format_address,width,height,pitch,self.surface_pixels))
+                pixels=bytes.fromhex('ffffffff ffffff80 ffffff00 ffffff40')
+                u.mem_write(self.surface_pixels,(pixels*((width*height+3)//4))[:width*height*4] if small else pixels)
         elif address == 0x24720:
             self.image_tint = tuple(u.mem_read(self.surface_pixels,3))
-            result = 0xbeef+len(self.textures)
+            self.texture_serial+=1
+            result = 0xbeef+self.texture_serial
             self.textures[result] = (self.current_image,self.image_tint)
+            if self.current_image=='text:|':
+                pixels=struct.unpack('<I',u.mem_read(r1+20,4))[0]
+                self.veils[result]=tuple(u.mem_read(pixels,4))
+            elif self.current_image=='text:MM':
+                width,height,pitch,pixels=struct.unpack('<4I',u.mem_read(r1+8,16))
+                self.masks[result]=(width,height,bytes(u.mem_read(pixels,pitch*height)))
         elif address == 0x24740:
+            self.sources.append(struct.unpack('<4i',u.mem_read(r2,16)) if r2 else None)
             self.copies.append(struct.unpack('<4i',u.mem_read(r3,16)))
             image_name,tint = self.textures[r1]
-            self.ops.append(('image',image_name,self.copies[-1],tint))
+            if r1 in self.veils:
+                self.ops.append(('veil',self.copies[-1],self.veils[r1]))
+            elif r1 in self.masks:
+                self.ops.append(('mask',self.copies[-1],self.masks[r1],self.sources[-1]))
+            elif image_name in self.text_specs:
+                self.ops.append(('marquee',self.text_specs[image_name],self.sources[-1],self.copies[-1]))
+            else:
+                self.ops.append(('image',image_name,self.copies[-1],tint,self.sources[-1]))
         elif address == 0x246d0:
             self.rectangles.append(struct.unpack('<4i',u.mem_read(r1,16)))
             self.ops.append(('rect',self.rectangles[-1],self.color))
@@ -176,7 +272,7 @@ class MenuMachine:
                 self.u.reg_write((UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3)[index],value)
             else:
                 self.write(sp+4*(index-4),value)
-        self.u.emu_start(self.exports[name],0x10004,count=1000000)
+        self.u.emu_start(self.exports[name],0x10004,count=12000000)
         if self.exit_code is not None:return
         assert self.u.reg_read(UC_ARM_REG_PC) == 0x10000, 'ARM hook did not return'
         assert self.u.reg_read(UC_ARM_REG_SP) == sp, 'ARM stack not preserved'
@@ -185,6 +281,19 @@ class MenuMachine:
         self.u.mem_write(0x310000,value.encode()+b'\0')
         self.call('menu_text',[1,0x310000,0xffeeeeee,190,95,638,0])
 
-    def panel(self):
+    def pause(self, milliseconds=1000):
         self.call('menu_present',[1])
+        self.ticks+=milliseconds
+
+    def panel(self, settle=True):
+        start=len(self.draws)
+        selected=struct.unpack('<i',self.u.mem_read(0x44b98,4))[0]
+        n=struct.unpack('<i',self.u.mem_read(0x44fac,4))[0]
+        game=0<=selected<n and struct.unpack('<i',self.u.mem_read(self.entries+selected*924,4))[0]==3
+        self.call('menu_draw' if game else 'menu_present',[] if game else [1])
+        if settle and game and self.string(self.entries+selected*924+324)+'.assets/metadata.ini' not in self.opens:
+            self.ticks+=1000
+            self.call('menu_draw',[])
+        if settle and game:
+            self.ticks+=500;self.draws.clear();self.ops.clear();self.copies.clear();self.sources.clear();self.call('menu_draw',[])
         return [value[0] for value in self.draws]

@@ -288,6 +288,94 @@ Atari 2600/
     berzerk.jpg
 ```
 
+### Game details and display titles
+
+Put optional game metadata and images in a companion folder beside the ROM. Use the
+ROM's **full filename, including its extension, followed by `.assets`**:
+
+```text
+Atari 7800/
+  Ballblazer (USA).a78
+  Ballblazer (USA).a78.assets/
+    metadata.ini
+    screenshot.png
+    cover.png
+    logo.png
+    background.jpg
+```
+
+The ROM and its companion folder need different names, so the `.assets` suffix is
+required. These folders are hidden from the game browser and excluded from ROM
+scans, even if they contain ROM files. Keep playable games outside `.assets` folders.
+
+Create `metadata.ini` as a UTF-8 text file:
+
+```ini
+title=Ballblazer
+year=1987
+genre=Sports
+developer=Lucasfilm Games
+publisher=Atari
+players=2
+rating=4.2/5
+description=A futuristic ball game played in split screen.
+```
+
+Every field is optional. `title` replaces the filename-derived name in the game
+list; a selected title that is too wide pauses, scrolls horizontally, pauses at
+the end, and repeats. Changing selection resets scrolling. ROM filenames and
+launch paths stay unchanged, and list order continues to follow the original
+filename order.
+
+You can move quickly through the list without waiting for game details or artwork.
+A cover preview appears quickly; rich details load after you pause on a selection
+for about **one second**; moving again restarts that pause. Cached display titles remain available, while
+uncached games initially show their filename-derived names. Pressing Fire starts
+the selected game immediately without waiting for its details to load.
+
+The wider right-hand panel places artwork beside key facts, with a smaller-text
+description beneath and a compact filename row with a file icon at the bottom. Long descriptions
+scroll upward automatically to reveal the rest, pause at the bottom, then return
+to the beginning. Changing games resets the scroll. Short descriptions stay still.
+Numeric ratings display as five stars, rounded to the nearest half-star. Use
+`rating=4.2/5`, `rating=8.4/10`, or `rating=84%`; plain numbers use a five-point
+scale. Non-numeric ratings remain text, and a blank rating is hidden.
+Keep each value, including the description, on one line. Lines beginning with `#`
+or `;` are comments. Metadata files should be smaller than 4 KiB; titles support
+up to 299 UTF-8 bytes and descriptions up to 1,535 bytes.
+
+The initial cover-only view uses a narrow panel with the title centered above
+the cover and no filename. After a one-second pause, a readable `metadata.ini`
+expands the panel smoothly to twice its width, then slides the cover out as the
+rich details slide in.
+The background fades in during expansion and fades out when you navigate away.
+Games without an INI keep the narrow cover view. Selecting Back within a game directory uses the same narrow panel
+and shows the folder with a navigation hint. A back arrow identifies Back; other
+menu entries use a menu icon. Game rows use top-down controller silhouettes: the classic one-button joystick
+for 2600 and a two-button gamepad for 7800, with text tags for other systems. Folder
+panels and other menu displays keep their existing console artwork. Icons follow the row's text color, including the
+highlight color when selected. Controller, navigation, filename and rating icons
+have smooth edges and are included in the firmware; no drive files are needed.
+
+Images are optional and retain their original colors. The quick preview uses
+existing game box art, then a companion `cover`, then the current folder image.
+Rich details prefer a `screenshot`, falling back to that cover preview. A missing or unreadable logo uses a text title. PNG, JPG, and JPEG
+extensions, including uppercase versions, are supported; PNG takes precedence.
+You can add metadata now and images later. Restart the menu after changing files.
+
+Add `background.png` or `background.jpg` to show a decorative backdrop across the
+entire screen. It fills the screen without stretching, cropping the edges as
+needed. The header, footer, and menu highlight are translucent, with a darker
+translucent detail panel to keep text readable. Logos and screenshots stay crisp
+and full color. Missing or unreadable backgrounds use the plain panel. The same
+PNG/JPG/JPEG extension rules apply. A readable `metadata.ini` enables rich details
+and the background after one second; games without one keep the cover-only view.
+
+Copy the [example companion folder](examples/game-details/) to get started; no ROM
+or game artwork is included.
+
+![Game details with a metadata title and no optional artwork](docs/images/game-details.png)
+
 ### Folder icons
 
 Put an image **inside a folder with the same base name as that folder**. For example, the image for `Atari 7800` is `Atari 7800/Atari 7800.png`:

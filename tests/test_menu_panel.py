@@ -36,6 +36,47 @@ class MenuPanelTests(unittest.TestCase):
     def machine(self, config=''):
         return MenuMachine(self.binary,self.report['exports'],config)
 
+    def test_extension_has_own_page_mapping_and_preserves_native_segments(self):
+        with self.base.open('rb') as f:
+            original=[dict(s.header) for s in ELFFile(f).iter_segments() if s['p_type'] in ('PT_LOAD','PT_GNU_RELRO')]
+        with self.binary.open('rb') as f:
+            updated=[dict(s.header) for s in ELFFile(f).iter_segments() if s['p_type'] in ('PT_LOAD','PT_GNU_RELRO')]
+        extension=next(s for s in updated if s['p_vaddr']==self.report['mapping_base'])
+        self.assertEqual(extension['p_type'],'PT_LOAD')
+        self.assertEqual(extension['p_vaddr']%4096,0)
+        self.assertEqual(extension['p_offset']%4096,0)
+        native=[s for s in updated if s is not extension]
+        self.assertEqual(native[1:],original[1:])
+        self.assertGreater(native[0]['p_filesz'],original[0]['p_filesz'])
+        expected_header=dict(original[0],p_filesz=native[0]['p_filesz'],p_memsz=native[0]['p_memsz'])
+        self.assertEqual(native[0],expected_header)
+        for segment in original:
+            self.assertGreaterEqual(extension['p_vaddr'],(segment['p_vaddr']+segment['p_memsz']+4095)&~4095)
+        with self.binary.open('rb') as f:
+            elf=ELFFile(f)
+            phdr=next(s for s in elf.iter_segments() if s['p_type']=='PT_PHDR')
+            self.assertEqual(phdr['p_offset'],elf['e_phoff'])
+            linux44_phdr=native[0]['p_vaddr']-native[0]['p_offset']+elf['e_phoff']
+            self.assertEqual(phdr['p_vaddr'],linux44_phdr)
+            self.assertLessEqual(linux44_phdr+phdr['p_memsz'],native[0]['p_vaddr']+native[0]['p_memsz'])
+            self.assertEqual(phdr['p_filesz'],elf['e_phnum']*elf['e_phentsize'])
+        # Executing hooks now uses the simulator's Linux-style page mappings.
+        machine=self.machine();machine.entry()
+        self.assertIn('870 games available',machine.panel())
+
+    def test_simulator_rejects_unmapped_linux44_startup_headers(self):
+        data=bytearray(self.binary.read_bytes())
+        with self.binary.open('rb') as f:
+            elf=ELFFile(f);offset=elf['e_phoff'];size=elf['e_phentsize']
+            index=next(i for i,s in enumerate(elf.iter_segments()) if s['p_type']=='PT_LOAD')
+        with self.base.open('rb') as f:
+            header=next(s for s in ELFFile(f).iter_segments() if s['p_type']=='PT_LOAD')
+        # Reproduce the previous correction's missing read-only header mapping.
+        struct.pack_into('<II',data,offset+index*size+16,header['p_filesz'],header['p_memsz'])
+        bad=Path(self.temp.name)/'unmapped-headers.bin';bad.write_bytes(data)
+        with self.assertRaisesRegex(ValueError,'Linux 4.4 AT_PHDR'):
+            MenuMachine(bad,self.report['exports'])
+
     def test_drive_label_count_and_panel(self):
         machine = self.machine()
         machine.entry()
@@ -105,8 +146,8 @@ class MenuPanelTests(unittest.TestCase):
         self.assertEqual(machine.images,[])
         machine = self.machine()
         machine.entry(kind=3,name='Berzerk',path='/media/usb0/berzerk.a26',count=0,tag='2600')
-        self.assertEqual(machine.panel(),[])
-        self.assertEqual(machine.rectangles,[])
+        self.assertIn('Berzerk',machine.panel())
+        self.assertNotIn('berzerk.a26',[d[0] for d in machine.draws])
         machine.label('No box art')
         self.assertIn('Artwork unavailable',machine.panel())
         self.assertEqual(machine.images,[])
@@ -140,11 +181,15 @@ class MenuPanelTests(unittest.TestCase):
         machine.files[icon]=b'icon'
         machine.u.mem_write(0x44da4,path.encode()+b'\0')
         machine.entry(kind=3,name='Berzerk',path=path+'/berzerk.a26',count=0,tag='2600')
+        machine.panel();machine.images.clear()
+        machine.textures[123]=('legacy-art.jpg',(255,255,255))
+        machine.u.mem_write(0x320000,struct.pack('<4i',900,100,200,300))
+        machine.call('menu_copy',[1,123,0,0x320000])
         machine.panel()
         self.assertEqual(machine.images,[], 'Existing game art must retain precedence')
         machine.label('No box art')
         self.assertIn('Berzerk',machine.panel())
-        self.assertEqual(machine.images,[icon])
+        self.assertEqual(machine.images,[], 'Cached legacy art is reused across redraws')
 
     def test_browsed_drive_header_uses_volume_label(self):
         machine=self.machine()

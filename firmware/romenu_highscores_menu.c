@@ -88,6 +88,8 @@ static void menu_group_actions(void) {
  GLOBAL(sel,int)=selected;
 }
 void menu_enter(const char *path,const char *highlight) {
+ for(int i=0;i<12;i++)title_valid[i]=0;
+ game_checked=0;detail_valid=0;scroll_reset("");
  FN(enter,void (*)(const char*,const char*))(path,highlight);
  if(!equal((const char*)ADDR_cur,(const char*)ADDR_root)){
   /* enter() allocates a capacity of at least 256 entries. */
@@ -111,6 +113,7 @@ void menu_up(void) {
  else hs_show(5);
 }
 void menu_act(int action) {
+ if(action>=1&&action<=4)game_navigation();
  int selected=GLOBAL(sel,int),n=GLOBAL(ne,int);Entry *entries=GLOBAL(ents,Entry*);char choice[600];
  if(action==5||action==6){u32 now=FN(SDL_GetTicks,u32 (*)(void))();
   int repeated=menu_activation_seen&&(u32)(now-menu_last_activation)<300;

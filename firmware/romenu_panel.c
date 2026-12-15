@@ -16,7 +16,13 @@ typedef struct { char path[600],label[128]; } Drive;
 #define FN(name,type) ((type)(ADDR_##name))
 #define GLOBAL(name,type) (*(type *)(ADDR_##name))
 #define print FN(snprintf,int (*)(char*,unsigned,const char*,...))
-#define text FN(text,void (*)(void*,const char*,u32,int,int,int,int))
+#define native_text FN(text,void (*)(void*,const char*,u32,int,int,int,int))
+static int detail_drawing,detail_slide_offset;
+static void panel_text(void *font,const char *value,u32 color,int x,int y,int max,int center) {
+ if(detail_drawing){x+=detail_slide_offset;int room=center?2*((1212-x)<(x-548)?1212-x:x-548):1212-x;if(room<=0)return;if(max<=0||max>room)max=room;}
+ native_text(font,value,color,x,y,max,center);
+}
+#define text panel_text
 #define equal FN(strcmp,int (*)(const char*,const char*))
 #define WHITE 0xfff2f2f2u
 #define MUTED 0xffb4a08au
@@ -30,7 +36,7 @@ static void *folder_texture;
 static int folder_w,folder_h,folder_checked;
 static unsigned divide(unsigned a,unsigned b) { unsigned q=0,r=0;int i;if(!b)return 0;for(i=31;i>=0;i--){r=(r<<1)|((a>>i)&1);if(r>=b){r-=b;q|=1u<<i;}}return q;}
 static int length(const char *s) { int n=0; while(s[n])n++;return n; }
-static void copy(char *out,int cap,const char *in) {int i=0;while(in[i]&&i<cap-1){out[i]=in[i];i++;}out[i]=0;}
+static __attribute__((noinline)) void copy(char *out,int cap,const char *in) {int i=0;while(in[i]&&i<cap-1){out[i]=in[i];i++;}if(in[i])while(i>0&&((unsigned char)in[i]&192)==128)i--;out[i]=0;}
 static int read_file(const char *path,char *out,int cap) {
  int fd=FN(open,int (*)(const char*,int,...))(path,0);int n=0;
  if(fd>=0){n=FN(read,int (*)(int,void*,unsigned))(fd,out,cap-1);FN(close,int (*)(int))(fd);}
@@ -76,8 +82,8 @@ static void load_config(const char *root) {
 }
 /* Icons are alpha masks: preserve coverage, replace RGB with the primary color.
  * This applies only to menu symbols; ROM box art remains full color. */
-static void tint_menu_surface(Surface *surface) {
- PixelFormat *format=surface->format;u32 color=menu_primary_color();
+static void tint_surface(Surface *surface,u32 color) {
+ PixelFormat *format=surface->format;
  unsigned red=(color>>16)&255,green=(color>>8)&255,blue=color&255;
  int x,y,byte;
  if(!format)return;
@@ -103,6 +109,7 @@ static void tint_menu_surface(Surface *surface) {
   }
  }
 }
+static void tint_menu_surface(Surface *surface) {tint_surface(surface,menu_primary_color());}
 static const char *base_name(const char *path) {
  const char *name=path;while(*path){if(*path=='/'&&path[1])name=path+1;path++;}return name;
 }
@@ -137,6 +144,7 @@ static void show_icon(void *renderer,void *texture,int width,int height) {
  FN(SDL_RenderCopy,int (*)(void*,void*,const Rect*,const Rect*))(renderer,texture,0,&dest);
 }
 static void caption(const char *s,int y,u32 color) {text(GLOBAL(fsm,void*),s,color,1060,y,320,1);}
+#include "romenu_game_details.c"
 #include "romenu_highscores_menu.c"
 /* Use the same primary color for the native menu's header/footer and symbols. */
 void menu_color(void *renderer,int red,int green,int blue,int alpha) {
@@ -150,6 +158,37 @@ void menu_text(void *font,const char *value,u32 color,int x,int y,int max,int ce
  if(hs_level&&y<70)value=hs_title;
  if(hs_level&&y>=640)value=y<680?"UP/DOWN: Choose     FIRE: Select":"FIRE 2 / Hold SELECT: Back";
  init();
+ game_observe();
+ if(x>=60&&x<106&&y>=95&&y<=545){
+  int index=GLOBAL(top,int)+divide(y-95,45);Entry *entries=GLOBAL(ents,Entry*);
+  if(index>=0&&index<GLOBAL(ne,int)&&(entries[index].kind==1||!equal(value,"MENU"))){void *icon=game_menu_texture(entries+index);
+   if(icon){Rect dest={62,92+divide(y-95,45)*45+8,28,26};FN(SDL_RenderCopy,int (*)(void*,void*,const Rect*,const Rect*))(GLOBAL(ren,void*),icon,0,&dest);return;}
+  }
+ }
+ if(game_layout()&&x>=880&&y>=72&&y<650)return;
+ if(game_layout()&&x==190&&y>=95&&y<=545){
+  Entry *row_entries=GLOBAL(ents,Entry*);int row_index=GLOBAL(top,int)+divide(y-95,45);
+  int has_icon=row_index>=0&&row_index<GLOBAL(ne,int)&&(game_console_texture(row_entries+row_index)!=0||((row_entries[row_index].kind==1||!equal(row_entries[row_index].tag,"MENU"))&&game_menu_texture(row_entries+row_index)!=0));
+  x=has_icon?106:126;max=game_panel().x-36-x;
+  Entry *entries=GLOBAL(ents,Entry*);int index=GLOBAL(top,int)+divide(y-95,45);
+  if(index>=0&&index<GLOBAL(ne,int)&&entries[index].kind==3){game_list_text(entries+index,font,color,x,y,max,index==GLOBAL(sel,int));return;}
+ }
+ if(game_layout()&&x>=60&&x<106&&y>=95&&y<=545){
+  int index=GLOBAL(top,int)+divide(y-95,45);Entry *entries=GLOBAL(ents,Entry*);
+  if(index>=0&&index<GLOBAL(ne,int)&&entries[index].kind==3){
+   void *icon=game_console_texture(entries+index);
+   if(icon){int slot=(!equal(entries[index].tag,"7800")?3:0)+game_icon_variant(entries+index);fitted_image(GLOBAL(ren,void*),icon,console_width[slot],console_height[slot],57,92+divide(y-95,45)*45+2,42,38);return;}
+  }
+  font=GLOBAL(fsm,void*);max=60;
+ }
+ if(game_layout()&&x==828&&y==606)x=game_panel().x-36;
+ if(game_backdrop_active()&&y>=72&&y<650&&color==0xff9b8d8du)color=WHITE;
+ if(x==190&&y>=95&&y<=545){
+  Entry *entries=GLOBAL(ents,Entry*);int index=GLOBAL(top,int)+divide(y-95,45);
+  int selected=GLOBAL(sel,int);
+  if(selected>=0&&selected<GLOBAL(ne,int)&&entries[selected].kind!=3)scroll_reset("");
+  if(index>=0&&index<GLOBAL(ne,int)&&entries[index].kind==3){game_list_text(entries+index,font,color,x,y,max,index==selected);return;}
+ }
  if(!equal(value,"No box art"))no_art=1;
  if(!equal(value,"Dump cartridge to USB"))value="Backup cartridge to USB";
  if(!equal(value,"Hold SELECT: Back      Choose cartridge play or dump"))
@@ -164,24 +203,38 @@ void menu_text(void *font,const char *value,u32 color,int x,int y,int max,int ce
    if(!equal(old,value)){print(display,sizeof(display),"%s (%d games)",drives[j].label,e->count);value=display;break;}
   }
  }
- text(font,value,color,x,y,max,center);
+ text(font,value,color,x,game_center_y(font,value,y),max,center);
 }
 /* Runs after the original drawing and before SDL presents the completed frame. */
 void menu_present(void *renderer) {
  int selected=GLOBAL(sel,int),n=GLOBAL(ne,int),slot=-1,di=-1;char detail[128];
  Entry *entries=GLOBAL(ents,Entry*),*e;
  init();
+ game_observe();
  if(selected<0||selected>=n)goto present;
  e=entries+selected;
- if(e->kind==3&&!no_art)goto present; /* Preserve existing box art. */
+ if(e->kind!=3)scroll_reset("");
  if(!equal(e->name,"Atari cartridge menu (original)"))slot=0;
  else if(!equal(e->name,"Dump cartridge to USB")||!equal(e->name,"Backup cartridge to USB"))slot=1;
  else if(e->kind==2&&(di=drive_index(e->path))>=0)slot=2;
  int score_slot=hs_slot(e);if(score_slot>=0)slot=score_slot;
  load_config(ndrives?drives[di>=0?di:0].path:"");
- Rect panel={880,80,360,528};
- FN(SDL_SetRenderDrawColor,int (*)(void*,int,int,int,int))(renderer,28,34,44,255);
- FN(SDL_RenderFillRect,int (*)(void*,const Rect*))(renderer,&panel);
+ if(e->kind==3&&game_settled()){game_load(renderer,e);game_expand();}
+ Rect panel=game_panel();
+ if(e->kind==3&&game_backdrop_active())game_veil(renderer,2,panel);
+ else {
+  FN(SDL_SetRenderDrawColor,int (*)(void*,int,int,int,int))(renderer,28,34,44,255);
+  FN(SDL_RenderFillRect,int (*)(void*,const Rect*))(renderer,&panel);
+ }
+ if(e->kind==3){
+  if(game_settled()){game_load(renderer,e);detail_waiting=0;}
+  if(!game_rich_visible()||!game_has_ini||!game_checked||equal(game_path,e->path)||!game_images[1])game_preview_fallback(renderer,e);
+  if(game_rich_visible()){game_details(renderer,e);if(game_content_complete())expansion_pending=0;}
+  else game_cover_view(renderer,e);
+  goto present;
+ }
+ if(game_settled())detail_waiting=0;
+ if(game_layout()&&e->kind==1){game_back_view(renderer);goto present;}
  if(slot>=0&&icons[slot][0]){
   if(!loaded[slot]){loaded[slot]=1;Surface *surface=FN(IMG_Load,Surface* (*)(const char*))(icons[slot]);
    if(!surface){char fallback[128];const char *kinds[]={"cartridge","backup","usb","high_scores","high_scores_backup","high_scores_restore","atari2600","atari7800","high_scores_view"};const char *kind=kinds[slot];
@@ -203,5 +256,5 @@ void menu_present(void *renderer) {
  else if(e->kind==2){caption(di>=0?drives[di].label:e->name,342,WHITE);print(detail,sizeof(detail),"%d games available",e->count);caption(detail,392,MUTED);caption("Press Fire to browse",436,WHITE);}
  else {const char *current=(const char*)ADDR_cur;
   caption(*current?base_name(current):"Back to parent folder",342,WHITE);caption("Press Fire to go back",410,MUTED);}
- present: no_art=0;FN(SDL_RenderPresent,void (*)(void*))(renderer);
+ present: if(backdrop_pending&&backdrop_painted_amount==backdrop_target)backdrop_pending=0;no_art=0;FN(SDL_RenderPresent,void (*)(void*))(renderer);
 }

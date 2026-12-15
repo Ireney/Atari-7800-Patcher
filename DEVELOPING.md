@@ -57,9 +57,20 @@ python3 tools/add_menu_panel.py
 python3 -m unittest discover -s tests -v
 ```
 
-`firmware/romenu_panel.c` extends the existing native menu at eight text calls, its menu-color calls, and its presentation call. Navigation, ROM launching, and the original game-artwork renderer are retained. `tools/build_menu_panel.py` validates the expected ARM layout, compiles the extension, resolves its limited ARM relocations, and extends the executable mapping into unused address space. Unsupported layouts fail rather than receiving guessed offsets. The extension stores its caches in the new mapping; the existing menu’s entries and paths are unchanged.
+`firmware/romenu_panel.c` extends the existing native menu at eight text calls, its menu-color calls, and its presentation call. Native navigation and ROM launching are retained; captured original game artwork is reused in the game detail panel. `tools/build_menu_panel.py` validates the expected ARM layout, compiles the extension, resolves its limited ARM relocations, and gives it a separate page-aligned PT_LOAD mapping after every original load segment. The program-header table is relocated into a safely expanded read-only header mapping so Linux 4.4 can find it through AT_PHDR; the extension has its own PT_LOAD. Native code/data, RELRO, stack, and ARM unwind mappings are preserved. Unsupported layouts fail rather than receiving guessed offsets. The extension stores its caches in the new mapping; the existing menu’s entries and paths are unchanged.
 
-`PANEL_BASE` in the standalone patcher preserves the original native payload for repeatable rebuilds. `romenu_metadata.sh` discovers mounted drives and publishes volume labels before the native menu starts. It uses `blkid`, with a FAT32 boot-sector label fallback, then falls back to “USB drive”. The panel reads a bounded `atari-menu.ini`, permits relative icon paths, caches textures, and uses the original game-artwork behavior for ROM entries.
+Do not extend the original executable mapping toward the next data segment:
+Linux maps whole pages, so a subsequent segment can overwrite the tail even when
+their declared byte ranges do not overlap. The ARM simulator loads full pages
+and zeroes BSS to reproduce this behavior. Regression checks require a disjoint
+extension mapping and unchanged native code/data/RELRO headers. They also verify
+that the relocated program-header table is mapped at the address computed by
+[Linux 4.4](https://github.com/torvalds/linux/blob/v4.4/fs/binfmt_elf.c): the first
+load address plus the file header offset. Merely pointing PT_PHDR at a later
+segment leaves AT_PHDR unmapped on this kernel. The simulator rejects that layout
+before executing any hooks.
+
+`PANEL_BASE` in the standalone patcher preserves the original native payload for repeatable rebuilds. `romenu_metadata.sh` discovers mounted drives and publishes volume labels before the native menu starts. It uses `blkid`, with a FAT32 boot-sector label fallback, then falls back to “USB drive”. The panel reads a bounded `atari-menu.ini`, permits relative icon paths, caches textures, and adds a companion metadata detail view for ROM entries.
 
 Folder artwork is resolved from `<folder>/<folder-name>.png`, followed by JPG/JPEG alternatives and uppercase extensions. A separate single-folder texture cache records both hits and misses and is invalidated when the folder changes. Selected folders use their own image; Back and games without box art use the current directory's image. Existing game artwork retains precedence. Drive labels are used in both drive entries and the browsed-drive header.
 
@@ -85,6 +96,114 @@ python3 tools/add_menu_panel.py --oem existing-oem.img --output panel-enabled-oe
 The output is an OEM partition image, not an official full updater package. A `romenu.bin.panel-base` copy is saved in that image to support rebuilding an already extended native menu. Neither build command flashes hardware.
 
 The ARM tests cover drive labels and counts, multiple drives, metadata-selected icons, disabled icons, invalid paths, missing-image fallback, game/folder artwork isolation, and returning through the original presentation call. Separate shell tests cover FAT32 labels and unlabelled-drive fallback. The complete native draw function is exercised by the screenshot tool. On sandboxed macOS, Unicorn’s JIT may need execution outside the sandbox.
+
+## Companion game details implementation
+
+`firmware/romenu_game_details.c` implements bounded INI reading, a twelve-row title
+cache, a selected-game metadata/image cache, pixel-measured UTF-8 wrapping, and a
+selected-title texture cropped with SDL source rectangles. The native ROM entry
+names and paths are untouched. Cache entries are invalidated on directory entry;
+selected textures are released on replacement. Missing metadata and images are
+cached as well. Fixed asset basenames prevent metadata-controlled path traversal.
+
+The build hooks `readdir` inside the native recursive scanner, skipping `.assets`
+names before recursion and game counting. It also captures the original game-art
+render copy for reuse in the detail view. The main-loop delay hook redraws
+an active title or description scroll at most every 33 ms and wakes the renderer when a pending
+selection's 100 ms cover or 1,000 ms rich-detail pause expires, preserving the native delay and controller
+handling. It avoids repeated metadata reads and image decoding while scrolling.
+
+`menu_draw` wraps both native draw callers. Navigation resets the quiet interval,
+including repeated movement at a list boundary. Visible title lookups use cached
+values or native names while navigation is active; companion files are only read
+after the pause. The pending panel uses the native title and cover. The wrapper probes native cover artwork after 100 ms, falling back to
+companion covers. After 1,000 ms, a readable INI enables logos, screenshots and
+backgrounds. Missing INIs retain the cover-only view without rich asset probes.
+Legacy artwork is captured without drawing the original large cover. Selecting
+another item hides old details while keeping the last rich game cached.
+Fire does not wait for the detail deadline. Timer comparisons use unsigned subtraction for tick wrap.
+
+After changing the extension, regenerate the shipped payload and run regressions:
+
+```sh
+python3 tools/add_menu_panel.py
+python3 -m unittest discover -s tests -v
+```
+
+`tests/test_game_details.py` exercises the compiled ARM metadata reader, fallback
+paths, cache isolation, original entry preservation, scan filtering, text wrapping,
+marquee pauses/reset, and idle-loop redraws. The screenshot command above also
+renders `docs/images/game-details.png` using the example companion metadata.
+
+Companion `background` images are cached separately from logos and screenshots.
+The loader preserves alpha while mixing RGB toward the panel's navy color, with
+image contribution fading from 72/256 at the top to 18/256 in the lower body.
+The footer band restores 72/256 so its backdrop remains as visible as the header. Palette
+images use a uniform 36/256 contribution. The renderer crops the background to
+fill the entire 1280×720 screen while preserving aspect ratio. Native fill hooks
+replace the game list highlight with a narrower translucent fill and suppress the
+old artwork placeholder. The game list spans x=40–496; the detail panel spans
+x=520–1240 (720 pixels, twice its previous width). Artwork and facts occupy the
+upper panel; 22-pixel description text has a 664×168 viewport at (548,416). The
+filename uses a separate single row below it, in 18-pixel text with a matching
+alpha-mask file icon. Both share the vertical centerline y=618. The initial
+cover-only view has a centered title and omits the filename. Back uses the narrow 360-pixel panel with
+centered folder artwork and text. Cover mode uses a 360-pixel
+panel at x=880. A readable INI after the idle deadline starts a 280 ms smoothstep
+expansion to 720 pixels at x=520, keeping the right edge at x=1240. The cover
+remains centered during expansion. At full width, a second 220 ms smoothstep transition slides the cover card left
+and the detail card in from the right. Source cropping and measured text clipping
+keep both cards inside x=548–1212, including logos, stars, description slices and
+the filename. Description scrolling begins after this entrance finishes. The background fades in over 200 ms during expansion and fades out on
+navigation. The list highlight and text clipping follow the moving boundary.
+Navigation cancels the transition immediately. A pending-frame flag guarantees
+the final frame is drawn even when an idle-loop tick crosses the end deadline.
+Animation frames reuse loaded artwork and metadata; no repeated file reads or
+image decoding are needed. Background fading reuses the cached background with
+up to seventeen tiny, cached alpha veils over the original menu clear color. Its
+pending flag is cleared only after a frame paints the final opacity, so a slow
+frame cannot prematurely stop the fade.
+
+Three small, cached RGBA textures provide header/footer (160/255 opacity),
+highlight (176/255), and panel (150/255) veils using SDL's surface-to-texture alpha
+blending. A native owned glyph surface supplies a valid SDL surface, whose pixels
+are replaced with uniform RGBA values before upload. No extra dynamic imports or
+renderer blend-state changes are needed. If allocation fails, a solid navy fill
+keeps text readable. Header/footer veils also apply to the cover and Back views, keeping their
+translucency consistent as backgrounds fade.
+
+Description lines are measured and wrapped at UTF-8 boundaries, then cached as
+individual textures in the small font with a 28-pixel line step. Only visible source slices are drawn;
+they are clipped to the viewport without affecting surrounding facts or filename.
+Overflow scrolls at 18 pixels/second, pauses for 1.6 seconds at each end, and
+loops. Navigation resets the scroll; short descriptions do not trigger animation.
+Textures are reused on a cached return and released when rich metadata changes.
+Native header, footer, and menu-row text use measured vertical centering; the host
+screenshot renderer centers visible glyphs and mirrors alpha compositing and
+vertical clipping.
+
+Controller row icons fit a 42×38 box centered within the 42-pixel row. Original
+procedural masks show a top-down, square one-button joystick for 2600 and a
+top-down two-button gamepad for 7800. The 20×20 logical mask grid preserves their proportions independently
+of the backing SDL surface. Each controller and tint has its own cache; unknown
+tags retain text. These masks are used only for list rows: folder panels and
+other menu displays keep their existing console artwork. Menu
+and back-arrow masks are generated once per tint. Back is recognized by entry
+type, independently of its native `<<` tag or a `MENU` label. The file, star, menu and arrow
+masks use owned RGBA surfaces and cached textures without new external assets.
+Five rating masks use full, left-half-filled and outlined stars. Decimal ratings
+are normalized from /5, /10 or percent and rounded to half-star steps; invalid
+text retains its text fallback. Footer lines form a centered compact block with
+a one-pixel line-box gap, shifted upward three pixels for bottom clearance.
+
+Render a preview using an existing companion folder without replacing documentation
+screenshots:
+
+```sh
+python3 tools/render_menu_panel_screenshots.py --oem existing-oem.img \
+  --game-assets '/Volumes/Lexar/Atari 7800/Ballblazer (1987) (Atari-Lucasfilm).a78.assets' \
+  --game-preview-output /tmp/game-details-background.png
+```
 
 ## Building rkdeveloptool on Mac
 
@@ -148,3 +267,18 @@ The native menu filters repeated Fire/Back activation events until a 300 ms quie
 `romenu_highscores_view.awk` reads bounded decimal byte streams from `od` and emits paged `V` records. `romenu_score_view_menu.c` displays these records without writing saves. View requests use the same launcher boundary as backup requests; resume mode 3 reopens the game list. High Score Cart decoding uses packed initials and known per-game numeric encodings; 7800basic EEPROM score records use BCD. Unsupported layouts remain explicit. See [score format configuration](docs/high-score-formats.md) for mappings and format references.
 
 Backup previews use the `preview` backend action with a bounded `backup-NNNNNN:page` argument. The manifest and every saved file are verified before decoding only manifest-listed paths. Resume mode 4 retains the console, USB drive, and backup ID; the native preview returns to restore confirmation with Cancel selected. The decoder reads the backup file root while live-save statistics remain separate.
+
+## Built-in icon masks
+
+Run `python3 tools/build_inline_icons.py` with Pillow installed to regenerate
+`firmware/romenu_inline_icons.h`. Original vector geometry is drawn at 512×512,
+then downsampled to 128×128 alpha coverage using Lanczos filtering. The firmware
+embeds run-length encoded masks for the controllers, Back, menu, filename and
+stars. Tinting preserves the fractional alpha values. The 7800 silhouette uses a
+round directional control at upper left and two circular buttons at lower right.
+
+A cached 128-point font supplies owned RGBA surfaces large enough to carry these
+masks. Each mask/tint is decoded and uploaded once, then its texture is reused.
+No drive assets or new SDL imports are needed. The native renderer already sets
+`SDL_RENDER_SCALE_QUALITY=1` for smooth texture downsampling. The ARM harness
+checks fractional alpha coverage, source size, caching and native Back entries.
