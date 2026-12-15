@@ -7,10 +7,10 @@ from menu_icon_geometry import MENU_ICONS, rasterize
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE, SCALE = 128, 4
-NAMES = ('file', 'star_full', 'star_half', 'star_empty', 'menu', 'back', 'controller_2600', 'controller_7800', 'folder', 'trophy', 'cartridge', 'backup', 'restore', 'usb')
+NAMES = ('file', 'star_full', 'star_half', 'star_empty', 'menu', 'back', 'controller_2600', 'controller_7800', 'folder', 'trophy', 'cartridge', 'backup', 'restore', 'usb', 'clock')
 
 def mask(kind):
-    shared={5:'back',8:'folder',9:'high_scores',10:'cartridge',11:'backup',12:'high_scores_restore',13:'usb'}
+    shared={5:'back',8:'folder',9:'high_scores',10:'cartridge',11:'backup',12:'high_scores_restore',13:'usb',14:'recent'}
     if kind in shared:return rasterize(MENU_ICONS[shared[kind]],SIZE,SCALE)
     im = Image.new('L', (SIZE*SCALE, SIZE*SCALE))
     d = ImageDraw.Draw(im)

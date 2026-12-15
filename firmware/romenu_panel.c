@@ -27,10 +27,10 @@ static void panel_text(void *font,const char *value,u32 color,int x,int y,int ma
 #define WHITE 0xfff2f2f2u
 #define MUTED 0xffb4a08au
 static Drive drives[8];
-static int initialized, ndrives, no_art;
-static char config_root[600], icons[9][600];
-static void *textures[9];
-static int icon_w[9],icon_h[9],loaded[9],config_loaded;
+static int initialized, ndrives, no_art, recent_level;
+static char config_root[600], icons[10][600];
+static void *textures[10];
+static int icon_w[10],icon_h[10],loaded[10],config_loaded;
 static char folder_cache[600];
 static void *folder_texture;
 static int folder_w,folder_h,folder_checked;
@@ -49,7 +49,7 @@ static void init(void) {
  read_file("/tmp/romenu-drives.tsv",raw,sizeof(raw));p=raw;
  while(*p&&ndrives<8){line=p;while(*p&&*p!='\n')p++;if(*p)*p++=0;tab=line;while(*tab&&*tab!='\t')tab++;if(!*tab)continue;*tab++=0;
   if(line[0]!='/')continue;copy(drives[ndrives].path,600,line);copy(drives[ndrives].label,128,tab);ndrives++;}
- for(i=0;i<9;i++){icons[i][0]=0;loaded[i]=0;}
+ for(i=0;i<10;i++){icons[i][0]=0;loaded[i]=0;}
 }
 static char *trim(char *s) {char *e;while(*s==' '||*s=='\t'||*s=='\r')s++;e=s+length(s);while(e>s&&(e[-1]==' '||e[-1]=='\t'||e[-1]=='\r'))*--e=0;return s;}
 static int safe_icon(const char *s) {
@@ -60,11 +60,11 @@ static int safe_icon(const char *s) {
   if(*p!='/')component=1;p++;}return component;
 }
 static void load_config(const char *root) {
- static const char *defaults[]={"cartridge","backup","usb","high_scores","high_scores_backup","high_scores_restore","atari2600","atari7800","high_scores_view"};
+ static const char *defaults[]={"cartridge","backup","usb","high_scores","high_scores_backup","high_scores_restore","atari2600","atari7800","high_scores_view","recent"};
  char path[700],raw[4096],*p,*line,*value;int section=-1,i,backup_section=0;
  if(config_loaded&&!equal(config_root,root))return;config_loaded=1;
  copy(config_root,sizeof(config_root),root);
- for(i=0;i<9;i++){
+ for(i=0;i<10;i++){
   if(textures[i])FN(SDL_DestroyTexture,void (*)(void*))(textures[i]);
   textures[i]=0;loaded[i]=0;
   print(icons[i],600,"/oem/vendor/bin/romenu-icon-%s.png",defaults[i]);
@@ -73,7 +73,7 @@ static void load_config(const char *root) {
  print(path,sizeof(path),"%s/atari-menu.ini",root);read_file(path,raw,sizeof(raw));p=raw;
  while(*p){line=p;while(*p&&*p!='\n')p++;if(*p)*p++=0;line=trim(line);
   if(!*line||*line=='#'||*line==';')continue;
-  if(*line=='['){section=-1;for(i=0;i<9;i++){char heading[32];print(heading,sizeof(heading),"[%s]",defaults[i]);if(!equal(line,heading)){section=i;if(i==1)backup_section=1;}}if(!backup_section&&!equal(line,"[dump]"))section=1;continue;}
+  if(*line=='['){section=-1;for(i=0;i<10;i++){char heading[32];print(heading,sizeof(heading),"[%s]",defaults[i]);if(!equal(line,heading)){section=i;if(i==1)backup_section=1;}}if(!backup_section&&!equal(line,"[dump]"))section=1;continue;}
   if(section<0)continue;value=line;while(*value&&*value!='=')value++;if(!*value)continue;*value++=0;
   if(equal(trim(line),"icon"))continue;value=trim(value);
   if(!equal(value,"none")){icons[section][0]=0;continue;}
@@ -158,6 +158,7 @@ static int menu_counter_visible(void) {
   }
   return 0;
  }
+ if(recent_level){for(i=0;i<n;i++)if(entries[i].kind==3)return 1;return 0;}
  if(!equal((const char*)ADDR_cur,(const char*)ADDR_root))return 0;
  for(i=0;i<n;i++)if(entries[i].kind==0||entries[i].kind==4)return 0;
  for(i=0;i<n;i++)if(entries[i].kind==2||entries[i].kind==3)return 1;
@@ -172,6 +173,7 @@ void menu_color(void *renderer,int red,int green,int blue,int alpha) {
 /* Called only at original draw() text call sites. No navigation data is changed. */
 void menu_text(void *font,const char *value,u32 color,int x,int y,int max,int center) {
  char display[400];int i,j;
+ if(recent_level&&y<70)value="Recently played";
  if(hs_level&&y<70)value=hs_title;
  if(hs_level&&y>=640)value=y<680?"UP/DOWN: Choose     FIRE: Select":"FIRE 2 / Hold SELECT: Back";
  init();
@@ -232,6 +234,7 @@ void menu_present(void *renderer) {
  if(!equal(e->name,"Atari cartridge menu (original)"))slot=0;
  else if(!equal(e->name,"Dump cartridge to USB")||!equal(e->name,"Backup cartridge to USB"))slot=1;
  else if(e->kind==2&&(di=drive_index(e->path))>=0)slot=2;
+ if(!equal(e->path,"recent")||(recent_level&&!equal(e->path,"none")))slot=9;
  int score_slot=hs_slot(e);if(score_slot>=0)slot=score_slot;
  load_config(ndrives?drives[di>=0?di:0].path:"");
  if(e->kind==3&&game_settled()){game_load(renderer,e);game_expand();}
@@ -252,7 +255,7 @@ void menu_present(void *renderer) {
  if(game_layout()&&e->kind==1){game_back_view(renderer);goto present;}
  if(slot>=0&&icons[slot][0]){
   if(!loaded[slot]){loaded[slot]=1;Surface *surface=FN(IMG_Load,Surface* (*)(const char*))(icons[slot]);
-   if(!surface){char fallback[128];const char *kinds[]={"cartridge","backup","usb","high_scores","high_scores_backup","high_scores_restore","atari2600","atari7800","high_scores_view"};const char *kind=kinds[slot];
+   if(!surface){char fallback[128];const char *kinds[]={"cartridge","backup","usb","high_scores","high_scores_backup","high_scores_restore","atari2600","atari7800","high_scores_view","recent"};const char *kind=kinds[slot];
     print(fallback,sizeof(fallback),"/oem/vendor/bin/romenu-icon-%s.png",kind);
     if(equal(fallback,icons[slot]))surface=FN(IMG_Load,Surface* (*)(const char*))(fallback);
    }
@@ -264,7 +267,9 @@ void menu_present(void *renderer) {
   void *texture=folder_icon(renderer,path);
   show_icon(renderer,texture,folder_w,folder_h);
  }
- if(score_slot>=0){hs_details(e);}
+ if(slot==9&&recent_level){caption("No recently played games",342,WHITE);caption("Play a USB game to begin",392,MUTED);caption("Choose Back to return",436,WHITE);}
+ else if(slot==9){caption("Recently played",342,WHITE);caption("Your ten most recent games",392,MUTED);caption("Press Fire to browse",436,WHITE);}
+ else if(score_slot>=0){hs_details(e);}
  else if(e->kind==3){caption(e->name,342,WHITE);caption(e->tag,392,MUTED);caption("Artwork unavailable",436,MUTED);}
  else if(slot==0){caption("Play a cartridge",342,WHITE);caption("Use the inserted cartridge",392,MUTED);caption("Press Fire to open",436,WHITE);}
  else if(slot==1){caption("Back up your cartridge",342,WHITE);caption("Save a ROM backup to USB",392,MUTED);caption("Press Fire to back up",436,WHITE);}

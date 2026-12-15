@@ -348,3 +348,22 @@ The packaged `PANEL_BASE` must retain the native cartridge-backup builder and
 action hooks. Rebuilding from the older ROM-only base removes the backup menu
 entry even when the launcher and icon assets still support it. Preserve these
 hooks when refreshing the saved base and verify them in packaging regressions.
+
+## Recently played implementation
+
+`firmware/romenu_recent.sh` stores at most ten unique UUID/relative-path pairs in
+`/oem/retroarch/cores/.romenu-recent.tsv`, using a temporary file and rename. The
+launcher records a game after the ROM copy succeeds. Before each native menu
+session it resolves mounted UUIDs and publishes `/tmp/romenu-recent.tsv`; missing
+files remain in history but do not appear in the browser. UUID-less drives use
+the original mount path. History write failures do not prevent game launch.
+
+The recent browser uses native kind-3 ROM entries and resolves each catalog index
+for the native cover lookup, while preserving absolute ROM paths for INI/assets
+and launch. It uses the shared navigation hooks, cover/detail timers and renderer.
+The `[recent]` root INI section configures the large clock artwork.
+
+Backend tests override `ROMENU_RECENT_HISTORY`, `ROMENU_RECENT_DRIVES`,
+`ROMENU_RECENT_OUT`, `ROMENU_MEDIA` and `ROMENU_PROC_MOUNTS` with fixtures.
+Run `python3 -m unittest discover -s tests -p 'test_recent*.py' -v` after rebuilding
+icons and `tools/add_menu_panel.py` using the commands above.

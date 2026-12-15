@@ -66,6 +66,16 @@ def update(files, base=None):
                             '    # Read USB volume labels for menu details.\n'
                             '    /bin/bash "$BIN/romenu_metadata.sh" 2>/dev/null || :\n'
                             '    rm -f /tmp/romenu.sel /tmp/romenu_native.log')
+    if '# Prepare recently played games.' not in menu:
+        menu = replace_once(menu, '    rm -f /tmp/romenu.sel /tmp/romenu_native.log',
+                            '    # Prepare recently played games.\n'
+                            '    /bin/bash "$BIN/romenu_recent.sh" prepare 2>/dev/null || :\n'
+                            '    rm -f /tmp/romenu.sel /tmp/romenu_native.log')
+        menu = replace_once(menu, '    log "launch $lp with $core as $dest"',
+                            '    /bin/bash "$BIN/romenu_recent.sh" record "$lp" 2>/dev/null || :\n'
+                            '    log "launch $lp with $core as $dest"')
+    files['romenu_recent.sh'] = (ROOT/'firmware/romenu_recent.sh').read_bytes()
+    files['romenu-icon-recent.png'] = (ROOT/'examples/menu-icons/recent.png').read_bytes()
     files['dmenu.bin'] = menu.encode()
     files['romenu_metadata.sh'] = (ROOT/'firmware/romenu_metadata.sh').read_bytes()
     for name in ('cartridge', 'backup', 'usb'):

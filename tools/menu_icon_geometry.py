@@ -37,7 +37,9 @@ USB = [
     ('rect',(88,24,168,108),8,255),('rect',(100,40,116,68),2,0),('rect',(140,40,156,68),2,0),
     ('rect',(72,92,184,232),16,255),('rect',(120,120,136,184),6,0),('ellipse',(120,202,136,218),0,0),
 ]
-MENU_ICONS = dict(cartridge=CARTRIDGE,backup=BACKUP,high_scores=TROPHY,high_scores_restore=RESTORE,usb=USB,folder=FOLDER,back=BACK)
+CLOCK = [('ellipse',(24,24,232,232),0,255),('ellipse',(43,43,213,213),0,0),
+         ('rect',(119,61,137,137),7,255),('rect',(125,119,183,137),7,255)]
+MENU_ICONS = dict(recent=CLOCK,cartridge=CARTRIDGE,backup=BACKUP,high_scores=TROPHY,high_scores_restore=RESTORE,usb=USB,folder=FOLDER,back=BACK)
 
 def path_points(path):
     tokens=re.findall(r'[MLCQZ]|-?\d+(?:\.\d+)?',path);i=0;points=[];current=(0,0)

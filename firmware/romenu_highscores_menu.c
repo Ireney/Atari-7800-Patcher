@@ -87,13 +87,36 @@ static void menu_group_actions(void) {
  }
  GLOBAL(sel,int)=selected;
 }
+static void recent_show(void) {
+ char raw[10000],*p,*line,*name,*path;int count=0,index;
+ recent_level=1;GLOBAL(ne,int)=0;GLOBAL(sel,int)=0;GLOBAL(top,int)=0;
+ copy((char*)ADDR_cur,512,"Recently played");
+ hs_entry("Back","back");GLOBAL(ents,Entry*)[0].kind=1;
+ read_file("/tmp/romenu-recent.tsv",raw,sizeof(raw));p=raw;
+ while(*p&&count<10){
+  line=p;while(*p&&*p!='\n')p++;if(!*p)break;*p++=0;
+  name=line;while(*name&&*name!='\t')name++;if(!*name)continue;*name++=0;
+  path=name;while(*path&&*path!='\t')path++;if(!*path)continue;*path++=0;
+  if(path[0]!='/'||length(path)>=600||length(name)>=300||(equal(line,"2600")&&equal(line,"7800")))continue;
+  /* Native covers use the catalog index stored in Entry.count. */
+  const char **games=GLOBAL(games,const char**);int total=GLOBAL(ng,int);
+  for(index=0;index<total;index++)if(games[index*4+2]&&!equal(games[index*4+2],path))break;
+  if(index==total)continue;
+  hs_entry(name,path);Entry *e=GLOBAL(ents,Entry*)+GLOBAL(ne,int)-1;e->kind=3;e->count=index;copy(e->tag,16,line);count++;
+ }
+ if(!count)hs_entry("No recently played games","none");
+ game_checked=0;detail_valid=0;scroll_reset("");for(int i=0;i<12;i++)title_valid[i]=0;
+ GLOBAL(art_due,int)=-1;GLOBAL(art_show,int)=-1;
+}
 void menu_enter(const char *path,const char *highlight) {
+ recent_level=0;
  for(int i=0;i<12;i++)title_valid[i]=0;
  game_checked=0;detail_valid=0;scroll_reset("");
  FN(enter,void (*)(const char*,const char*))(path,highlight);
  if(!equal((const char*)ADDR_cur,(const char*)ADDR_root)){
   /* enter() allocates a capacity of at least 256 entries. */
   if(GLOBAL(ne,int)<GLOBAL(cape,int))hs_entry("High scores","highscores");
+  if(GLOBAL(ne,int)<GLOBAL(cape,int))hs_entry("Recently played","recent");
   menu_group_actions();
  }
  if(!hs_result){char raw[128];read_file("/tmp/romenu-highscores-resume",raw,sizeof(raw));hs_result=1;
@@ -103,6 +126,7 @@ void menu_enter(const char *path,const char *highlight) {
  }
 }
 void menu_up(void) {
+ if(recent_level){recent_level=0;menu_enter((const char*)ADDR_root,"");return;}
  if(!hs_level){FN(go_up,void (*)(void))();return;}
  if(hs_level==1){hs_level=0;menu_enter((const char*)ADDR_root,"");}
  else if(hs_level==2||hs_level==7)hs_show(1);
@@ -119,10 +143,16 @@ void menu_act(int action) {
   int repeated=menu_activation_seen&&(u32)(now-menu_last_activation)<300;
   menu_last_activation=now;menu_activation_seen=1;if(repeated)return;
  }
- if(action==6){if(hs_level)menu_up();else FN(act,void (*)(int))(action);return;}
+ if(action==6){if(hs_level||recent_level)menu_up();else FN(act,void (*)(int))(action);return;}
  if(action!=5){FN(act,void (*)(int))(action);return;}
  if(selected<0||selected>=n)return;copy(choice,600,entries[selected].path);
+ if(recent_level){
+  if(entries[selected].kind==1){menu_up();return;}
+  if(entries[selected].kind==3)FN(act,void (*)(int))(action);
+  return;
+ }
  if(!hs_level){
+  if(!equal(choice,"recent")){recent_show();return;}
   if(equal(choice,"highscores")){FN(act,void (*)(int))(action);return;}
   init();hs_load();hs_show(1);return;
  }

@@ -401,6 +401,7 @@ static int game_icon_variant(Entry *e) {
 static u32 game_icon_color(int variant) {return variant==2?SELECTED_COLOR:variant==1?WHITE:0xff9b8d8du;}
 /* Classify semantics, not just the native MENU/DIR/SCORE label. */
 static int game_row_kind(Entry *e) {
+ if(!equal(e->path,"recent")||(recent_level&&!equal(e->path,"none")))return 14;
  if(e->kind==1)return 5;
  if(e->kind==4&&(!equal(e->path,"back")||!equal(e->path,"done")||!equal(e->path,"cancel")||!equal(e->name,"Back")))return 5;
  if(e->kind==3)return -1;

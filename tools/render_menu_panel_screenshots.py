@@ -16,6 +16,8 @@ def render_frame(machine, fonts):
     screen = Image.new('RGBA',(1280,720),(0,0,0,255))
     draw = ImageDraw.Draw(screen)
     for op in machine.ops:
+        # Alpha compositing may replace Pillow's backing image; refresh the draw handle.
+        draw = ImageDraw.Draw(screen)
         if op[0]=='mask':
             _,(x,y,w,h),(sw,sh,pixels),*source=op
             icon=Image.frombytes('RGBA',(sw,sh),pixels)
@@ -132,9 +134,10 @@ def main():
         root_entries = [(0,'Atari cartridge menu (original)','MENU',-1,''),
                         (0,'Backup cartridge to USB','MENU',-1,''),
                         (4,'High scores','MENU',-1,'highscores'),
+                        (4,'Recently played','MENU',-1,'recent'),
                         (2,'usb0','DIR',870,'/media/usb0')]
         scenarios = [(key,'/media',root_entries,selected,None)
-                     for selected,key in enumerate(('cartridge','backup','high-scores','usb'))]
+                     for selected,key in enumerate(('cartridge','backup','high-scores','recent','usb'))]
         folder_entries = [(1,'Back','MENU',-1,'')]+[
             (2,name,'DIR',count,'/media/usb0/'+name)
             for name,count in (('Atari 2600',800),('Atari 7800',68),('ROM Backups',2))]
@@ -195,6 +198,29 @@ def main():
                 screen.convert('RGB').save(ROOT/'docs/images/main-menu-preview.png')
             print(out)
             if args.game_preview_output:return
+        # Enter through the compiled hooks, preserving native catalog indices.
+        for key,selected,empty in (('recent-games',1,False),('recent-back',0,False),('recent-empty',1,True)):
+            machine=MenuMachine(binary,dict(report['exports'],draw=0x22cb0))
+            machine.fonts=fonts
+            path='/media/usb0/Atari 7800/Ballblazer (USA).a78'
+            if not empty:
+                machine.game_record(0,path,'7800')
+                machine.files['/tmp/romenu-recent.tsv']=f'7800\tBallblazer (USA)\t{path}\n'.encode()
+                source=ROOT/'examples/game-details/Ballblazer (USA).a78.assets'
+                machine.files[path+'.assets/metadata.ini']=(source/'metadata.ini').read_bytes()
+                for asset in source.iterdir():
+                    if asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
+                    target=path+'.assets/'+asset.name
+                    machine.files[target]=b'image';machine.visual_assets[target]=asset
+                    with Image.open(asset) as im:machine.image_sizes[target]=im.size
+            machine.u.mem_write(0x320000,b'/media\0')
+            machine.call('menu_enter',[0x320000,0x320006])
+            machine.write(0x44b98,2);machine.call('menu_act',[5])
+            machine.write(0x44b98,selected)
+            machine.call('menu_draw',[]);machine.ticks+=1000;machine.call('menu_draw',[])
+            machine.ticks+=500;machine.ops.clear();machine.call('menu_draw',[])
+            out=ROOT/'docs/images'/f'{key}.png'
+            render_frame(machine,fonts).convert('RGB').save(out);print(out)
         score_scenarios = [
             ('high-scores-systems', [], 1, None),
             ('high-scores-2600', [1], 2, None),

@@ -50,6 +50,7 @@ Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, pa
 ## Features
 
 - **[USB game browser](#usb-game-browser):** browse Atari 2600 and 7800 ROMs in folders up to five levels deep.
+- **[Recently played](#recently-played):** reopen your ten most recently launched games, with covers and INI details.
 - **[Original cartridges](#original-cartridges):** launch inserted cartridges through Atari’s original menu.
 - **[Personalization and USB status](#personalization-and-usb-status):** see a personalized message and USB connection status on the original cartridge screen in customized firmware.
 - **[High-score backups](#high-score-backups):** back up and restore Atari 2600 SaveKey/AtariVox and Atari 7800 High Score Cart/AtariVox data on USB.
@@ -103,6 +104,20 @@ Atari 7800/
 Keep the drive formatted as FAT32 and connect it through a powered USB-C OTG adapter or suitable USB Y-cable so the console receives power while accessing the drive.
 
 This USB menu patcher targets the **Atari 7800+ with official firmware 2.0.1.7**. Other console models and firmware versions require their corresponding patchers.
+
+### Recently played
+
+Choose **Recently played** (the clock icon) in the root menu to open your ten most
+recently launched USB games, newest first. Launching a game again moves it to the
+top. Fire starts the selected game immediately; Back returns to the root menu.
+
+Recent games show the same covers and companion INI details as the game browser.
+History survives restarts. Games on disconnected drives are hidden until their
+drive returns. Filesystem UUIDs keep games linked when USB mount paths change;
+drives without a UUID must return at their original mount path. Renamed or deleted
+ROMs stay hidden until launched from their new location.
+
+![Recently played selected with its clock icon](docs/images/menu-panel-recent.png)
 
 ### Original cartridges
 
@@ -448,6 +463,7 @@ The right-hand panel explains the selected item:
 | --- | --- |
 | USB drive | Drive name, game count, and “Press Fire to browse” |
 | Atari cartridge menu | Cartridge icon and instructions for playing the inserted cartridge |
+| Recently played | Clock icon and quick access to your ten most recently launched games |
 | High scores | Trophy icon and instructions for managing saved scores |
 | Backup cartridge to USB, when available | Backup icon and instructions for saving the cartridge to the drive |
 | Folder inside a drive | Matching folder image, folder name, game count, and browsing hint |
@@ -470,7 +486,7 @@ appears by default, even without an INI override.
 
 Menu rows use a consistent set of symbols: a Back arrow for return actions, a
 USB key for drive entries, a folder for directories within a drive, and a trophy
-for SCORES and score-view entries. The Atari 2600 and Atari 7800 high-score
+for SCORES and score-view entries. A clock identifies Recently played. The Atari 2600 and Atari 7800 high-score
 system choices use the same controller symbols as game rows. Saved high-score
 backup files use the backup icon. Cartridge,
 backup and restore actions share a cartridge case with a Fuji logo on its label;
@@ -492,6 +508,9 @@ icon=menu-icons/usb.png
 
 [high_scores]
 icon=menu-icons/high_scores.png
+
+[recent]
+icon=menu-icons/recent.png
 ```
 
 Your drive would look like this:
