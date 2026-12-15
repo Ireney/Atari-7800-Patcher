@@ -374,7 +374,32 @@ and the background after one second; games without one keep the cover-only view.
 Copy the [example companion folder](examples/game-details/) to get started; no ROM
 or game artwork is included.
 
-![Game details with a metadata title and no optional artwork](docs/images/game-details.png)
+**Quick cover preview**
+
+Select a game to see its cover in a compact panel. The controller silhouette
+follows the selected title's color, and Fire starts the game immediately.
+
+![Game browser with a controller icon, centered title and narrow cover preview](docs/images/game-cover-preview.png)
+
+**Expanded details after a pause**
+
+Pause for about one second to load the companion metadata. The panel widens,
+then the cover slides out as the logo, screenshot, facts and half-star rating
+slide in. The background fades in beneath the translucent header, footer and
+detail panel. Longer descriptions scroll automatically; the original filename
+stays visible in its own row.
+
+![Expanded game details with a full-screen background, logo, screenshot, half-star rating and filename](docs/images/game-details-artwork.png)
+
+**Back to the parent folder**
+
+Select Back to see the folder artwork and navigation hint in the compact panel.
+The selected Back arrow uses the same highlight color as its label.
+
+![Back selected with an arrow icon and a compact folder information panel](docs/images/game-browser-back.png)
+
+Artwork is optional: the [metadata-only example](docs/images/game-details.png)
+shows the same feature before you add covers, logos or backgrounds.
 
 ### Folder icons
 
