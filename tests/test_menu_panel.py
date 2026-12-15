@@ -36,6 +36,14 @@ class MenuPanelTests(unittest.TestCase):
     def machine(self, config=''):
         return MenuMachine(self.binary,self.report['exports'],config)
 
+    def test_packaged_base_preserves_native_cartridge_backup_action(self):
+        # Native menu builder/action hooks and appended backup label must survive
+        # rebuilding the panel, rather than reverting to the older ROM-only base.
+        base=self.base.read_bytes()
+        self.assertIn(b'Dump cartridge to USB',base)
+        self.assertEqual(base[0x2928:0x292c],bytes.fromhex('d10e00eb'))
+        self.assertEqual(base[0x3a70:0x3a74],bytes.fromhex('bd0a00eb'))
+
     def test_extension_has_own_page_mapping_and_preserves_native_segments(self):
         with self.base.open('rb') as f:
             original=[dict(s.header) for s in ELFFile(f).iter_segments() if s['p_type'] in ('PT_LOAD','PT_GNU_RELRO')]
@@ -239,6 +247,17 @@ class MenuPanelTests(unittest.TestCase):
         self.assertIn('SECOND DRIVE',machine.panel())
         self.assertEqual(machine.images,['/media/usb1/custom.png'])
 
+    def test_item_counter_is_hidden_on_root_actions_and_visible_in_folders(self):
+        machine=self.machine();machine.root_entries=[(0,'Atari cartridge menu (original)','MENU',-1,''),(2,'usb0','DIR',12,'/media/usb0')]
+        machine.u.mem_write(0x320000,b'/media\0');machine.call('menu_enter',[0x320000,0x320006])
+        for selected in (0,1,2):
+            machine.write(0x44b98,selected);machine.draws.clear();machine.call('menu_draw',[])
+            self.assertFalse(any(d[2]==606 for d in machine.draws))
+        machine=self.machine();machine.entry(kind=2,name='Games',path='/media/usb0/Games',count=12)
+        machine.u.mem_write(0x44da4,b'/media/usb0\0');machine.call('menu_draw',[])
+        self.assertTrue(any(d[0]=='1 of 1' and d[2]==606 for d in machine.draws))
+        machine.entry(kind=1,name='Back',path='',count=-1,tag='<<');machine.draws.clear();machine.call('menu_draw',[])
+        self.assertFalse(any(d[2]==606 for d in machine.draws))
 
 if __name__ == '__main__':
     unittest.main()

@@ -74,7 +74,8 @@ class MenuMachine:
         self.write(0x44b90, 1)
         self.write(0x44b84,1);self.write(0x44b88,3);self.write(0x44b8c,2)
         self.u.mem_write(0x44b94,b'\x01');self.u.mem_write(0x44980,b'/media\0')
-        self.u.hook_add(UC_HOOK_CODE, self.hook)
+        for address in (0x222c8,0x22cb0,0x24620,0x244d0,0x245b0,0x24780,0x24790,0x24418,0x24610,0x24650,0x24770,0x24520,0x22320,0x23fec,0x24510,0x24530,0x245f0,0x246e0,0x246b0,0x24600,0x245c0,0x245d0,0x245e0,0x246f0,0x24710,0x24720,0x24740,0x246d0,0x246c0,0x24700,0x24750,0x24730,0x10000):
+            self.u.hook_add(UC_HOOK_CODE,self.hook,begin=address,end=address)
 
     def write(self, address, value):
         self.u.mem_write(address, struct.pack('<I', value & 0xffffffff))
@@ -106,7 +107,7 @@ class MenuMachine:
         if address == 0x10000:
             u.emu_stop()
             return
-        if address not in {0x222c8,0x22cb0,0x24620,0x244d0,0x245b0,0x24780,0x24790,0x24418,0x24610,0x24650,0x24770,0x24520,0x22320,0x23fec,0x24510,0x24530,0x245f0,0x246e0,0x246b0,0x24600,0x245c0,0x245d0,0x245e0,0x246f0,0x24710,0x24720,0x24740,0x246d0,0x246c0,0x24700,0x24750,0x24730}:return
+
         regs = [u.reg_read(r) for r in (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)]
         r0,r1,r2,r3 = regs
         sp = u.reg_read(UC_ARM_REG_SP)
@@ -272,7 +273,7 @@ class MenuMachine:
                 self.u.reg_write((UC_ARM_REG_R0,UC_ARM_REG_R1,UC_ARM_REG_R2,UC_ARM_REG_R3)[index],value)
             else:
                 self.write(sp+4*(index-4),value)
-        self.u.emu_start(self.exports[name],0x10004,count=12000000)
+        self.u.emu_start(self.exports[name],0x10004,count=32000000)
         if self.exit_code is not None:return
         assert self.u.reg_read(UC_ARM_REG_PC) == 0x10000, 'ARM hook did not return'
         assert self.u.reg_read(UC_ARM_REG_SP) == sp, 'ARM stack not preserved'

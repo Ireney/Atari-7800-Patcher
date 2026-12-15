@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MenuIconTests(unittest.TestCase):
     def test_icons_are_white_alpha_masks_with_preserved_sources(self):
-        for folder,name in [('menu-icons',n) for n in ('cartridge','backup','usb','high_scores','high_scores_restore')]+[('folder-icons',n) for n in ('Atari 2600','Atari 7800','ROM Backups')]:
+        for folder,name in [('menu-icons',n) for n in ('cartridge','backup','usb','high_scores','high_scores_restore','folder','back')]+[('folder-icons',n) for n in ('Atari 2600','Atari 7800','ROM Backups')]:
             with self.subTest(name=name):
                 path = ROOT/'examples'/folder/name
                 with Image.open(path.with_suffix('.png')) as image:
@@ -32,3 +32,11 @@ class MenuIconTests(unittest.TestCase):
                         self.assertEqual(max(bounds[2]-bounds[0],bounds[3]-bounds[1]),208)
                         self.assertLessEqual(abs(bounds[0]+bounds[2]-256),1)
                         self.assertLessEqual(abs(bounds[1]+bounds[3]-256),1)
+
+    def test_cartridge_backup_and_restore_share_the_fuji_label(self):
+        images=[Image.open(ROOT/'examples/menu-icons'/name).convert('RGBA') for name in ('cartridge.png','backup.png','high_scores_restore.png')]
+        labels=[im.crop((0,0,256,158)).tobytes() for im in images]
+        self.assertEqual(labels[0],labels[1]);self.assertEqual(labels[1],labels[2])
+        self.assertNotEqual(images[0].tobytes(),images[1].tobytes());self.assertNotEqual(images[1].tobytes(),images[2].tobytes())
+        self.assertEqual(images[0].getpixel((128,100))[3],255)
+        self.assertEqual(images[0].getpixel((65,70))[3],0)

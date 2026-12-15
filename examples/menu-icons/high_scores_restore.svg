@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" color="#E82020">
   <defs><mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-    <rect x="44" y="28" width="168" height="52" rx="10" fill="#fff"/>
-    <rect x="60" y="44" width="136" height="38" rx="0" fill="#000"/>
-    <rect x="116" y="72" width="24" height="58" rx="0" fill="#fff"/>
-    <polygon points="92,98 164,98 128,62" fill="#fff"/>
-    <rect x="60" y="140" width="136" height="96" rx="10" fill="#fff"/>
-    <rect x="80" y="158" width="96" height="28" rx="4" fill="#000"/>
-    <rect x="80" y="208" width="96" height="10" rx="4" fill="#000"/>
+    <rect x="42" y="24" width="172" height="208" rx="6" fill="#fff"/>
+    <rect x="58" y="44" width="140" height="106" rx="4" fill="#000"/>
+    <rect x="121" y="73" width="14" height="57" rx="0" fill="#fff"/>
+    <path d="M 111 73 L 97 73 C 98 96 88 112 74 116 L 74 131 C 99 127 113 103 111 73 Z" fill="#fff"/>
+    <path d="M 145 73 L 159 73 C 158 96 168 112 182 116 L 182 131 C 157 127 143 103 145 73 Z" fill="#fff"/>
+    <rect x="119" y="185" width="18" height="29" rx="0" fill="#000"/>
+    <polygon points="103,190 153,190 128,163" fill="#000"/>
   </mask></defs>
   <rect width="256" height="256" fill="currentColor" mask="url(#shape)"/>
 </svg>

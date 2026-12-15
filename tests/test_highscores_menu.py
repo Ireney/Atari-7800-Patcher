@@ -152,6 +152,23 @@ class HighScoreMenuTests(unittest.TestCase):
         self.assertEqual(self.entries(m),['Back','No backups found'])
         self.choose(m,1);self.assertIsNone(m.exit_code)
 
+    def test_position_counter_is_only_for_nonempty_browser_lists(self):
+        m=self.machine();self.open_scores(m);self.choose(m,1)
+        m.files['/tmp/romenu-highscores.tsv']+=b'V\t1_0\tGalaga\tSaved scores\t1. ABC  12345\t\t\t\t\n'
+        m.call('hs_load',[])
+        for level in (1,2,6,7):
+            with self.subTest(action_level=level):
+                m.call('hs_show',[level]);m.draws.clear();m.call('menu_draw',[])
+                self.assertFalse(any(d[2]==606 for d in m.draws))
+        for level in (3,4,5,8,9):
+            with self.subTest(browser_level=level):
+                m.call('hs_show',[level]);m.draws.clear();m.call('menu_draw',[])
+                self.assertTrue(any(d[2]==606 for d in m.draws))
+        m.files['/tmp/romenu-highscores.tsv']=b'';m.call('hs_load',[])
+        for level in (5,8,9):
+            m.call('hs_show',[level]);m.draws.clear();m.call('menu_draw',[])
+            self.assertFalse(any(d[2]==606 for d in m.draws))
+
 class HighScorePackagingTests(unittest.TestCase):
     def test_launcher_refresh_is_repeatable_and_keeps_cartridge_backup(self):
         from add_highscores import update

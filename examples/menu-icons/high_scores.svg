@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" color="#E82020">
   <defs><mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
-    <rect x="66" y="28" width="124" height="94" rx="18" fill="#fff"/>
-    <rect x="88" y="46" width="80" height="44" rx="4" fill="#000"/>
-    <rect x="108" y="116" width="40" height="78" rx="4" fill="#fff"/>
-    <rect x="68" y="200" width="120" height="24" rx="6" fill="#fff"/>
-    <rect x="36" y="42" width="42" height="66" rx="14" fill="#fff"/>
-    <rect x="48" y="54" width="18" height="36" rx="5" fill="#000"/>
-    <rect x="178" y="42" width="42" height="66" rx="14" fill="#fff"/>
-    <rect x="190" y="54" width="18" height="36" rx="5" fill="#000"/>
+    <ellipse cx="69" cy="93.5" rx="43" ry="43.5" fill="#fff"/>
+    <ellipse cx="69.5" cy="92.5" rx="26.5" ry="26.5" fill="#000"/>
+    <ellipse cx="187" cy="93.5" rx="43" ry="43.5" fill="#fff"/>
+    <ellipse cx="186.5" cy="92.5" rx="26.5" ry="26.5" fill="#000"/>
+    <path d="M 68 37 L 188 37 L 181 96 C 177 124 153 147 128 147 C 103 147 79 124 75 96 Z" fill="#fff"/>
+    <rect x="64" y="29" width="128" height="18" rx="6" fill="#fff"/>
+    <polygon points="128,64 133.878,78.9098 149.874,79.8926 137.511,90.0902 141.519,105.607 128,97 114.481,105.607 118.489,90.0902 106.126,79.8926 122.122,78.9098" fill="#000"/>
+    <rect x="118" y="140" width="20" height="55" rx="0" fill="#fff"/>
+    <rect x="87" y="192" width="82" height="22" rx="4" fill="#fff"/>
+    <rect x="69" y="215" width="118" height="19" rx="4" fill="#fff"/>
   </mask></defs>
   <rect width="256" height="256" fill="currentColor" mask="url(#shape)"/>
 </svg>

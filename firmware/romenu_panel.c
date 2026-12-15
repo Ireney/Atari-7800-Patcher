@@ -146,6 +146,23 @@ static void show_icon(void *renderer,void *texture,int width,int height) {
 static void caption(const char *s,int y,u32 color) {text(GLOBAL(fsm,void*),s,color,1060,y,320,1);}
 #include "romenu_game_details.c"
 #include "romenu_highscores_menu.c"
+/* Position counters belong to browsers with actual directory/file entries,
+ * not action menus, confirmations, result screens, or empty placeholders. */
+static int menu_counter_visible(void) {
+ Entry *entries=GLOBAL(ents,Entry*);int n=GLOBAL(ne,int),i;
+ if(hs_level){
+  for(i=0;i<n;i++){
+   if((hs_level==3||hs_level==4)&&!FN(strncmp,int (*)(const char*,const char*,unsigned))(entries[i].path,"drive:",6))return 1;
+   if(hs_level==5&&!FN(strncmp,int (*)(const char*,const char*,unsigned))(entries[i].path,"backup-",7))return 1;
+   if((hs_level==8||hs_level==9)&&!equal(entries[i].tag,"SCORE"))return 1;
+  }
+  return 0;
+ }
+ if(!equal((const char*)ADDR_cur,(const char*)ADDR_root))return 0;
+ for(i=0;i<n;i++)if(entries[i].kind==0||entries[i].kind==4)return 0;
+ for(i=0;i<n;i++)if(entries[i].kind==2||entries[i].kind==3)return 1;
+ return 0;
+}
 /* Use the same primary color for the native menu's header/footer and symbols. */
 void menu_color(void *renderer,int red,int green,int blue,int alpha) {
  if(red==151&&green==40&&blue==21){u32 primary=menu_primary_color();
@@ -159,28 +176,26 @@ void menu_text(void *font,const char *value,u32 color,int x,int y,int max,int ce
  if(hs_level&&y>=640)value=y<680?"UP/DOWN: Choose     FIRE: Select":"FIRE 2 / Hold SELECT: Back";
  init();
  game_observe();
+ if(x==828&&y==606&&!menu_counter_visible())return;
  if(x>=60&&x<106&&y>=95&&y<=545){
   int index=GLOBAL(top,int)+divide(y-95,45);Entry *entries=GLOBAL(ents,Entry*);
-  if(index>=0&&index<GLOBAL(ne,int)&&(entries[index].kind==1||!equal(value,"MENU"))){void *icon=game_menu_texture(entries+index);
-   if(icon){Rect dest={62,92+divide(y-95,45)*45+8,28,26};FN(SDL_RenderCopy,int (*)(void*,void*,const Rect*,const Rect*))(GLOBAL(ren,void*),icon,0,&dest);return;}
+  if(index>=0&&index<GLOBAL(ne,int)){
+   Entry *entry=entries+index;void *icon=game_menu_texture(entry);
+   if(!icon&&entry->kind==3)icon=game_console_texture(entry);
+   if(icon){Rect dest={59,92+divide(y-95,45)*45+2,38,38};FN(SDL_RenderCopy,int (*)(void*,void*,const Rect*,const Rect*))(GLOBAL(ren,void*),icon,0,&dest);return;}
   }
  }
  if(game_layout()&&x>=880&&y>=72&&y<650)return;
- if(game_layout()&&x==190&&y>=95&&y<=545){
-  Entry *row_entries=GLOBAL(ents,Entry*);int row_index=GLOBAL(top,int)+divide(y-95,45);
-  int has_icon=row_index>=0&&row_index<GLOBAL(ne,int)&&(game_console_texture(row_entries+row_index)!=0||((row_entries[row_index].kind==1||!equal(row_entries[row_index].tag,"MENU"))&&game_menu_texture(row_entries+row_index)!=0));
-  x=has_icon?106:126;max=game_panel().x-36-x;
+ if(x==190&&y>=95&&y<=545){
   Entry *entries=GLOBAL(ents,Entry*);int index=GLOBAL(top,int)+divide(y-95,45);
-  if(index>=0&&index<GLOBAL(ne,int)&&entries[index].kind==3){game_list_text(entries+index,font,color,x,y,max,index==GLOBAL(sel,int));return;}
- }
- if(game_layout()&&x>=60&&x<106&&y>=95&&y<=545){
-  int index=GLOBAL(top,int)+divide(y-95,45);Entry *entries=GLOBAL(ents,Entry*);
-  if(index>=0&&index<GLOBAL(ne,int)&&entries[index].kind==3){
-   void *icon=game_console_texture(entries+index);
-   if(icon){int slot=(!equal(entries[index].tag,"7800")?3:0)+game_icon_variant(entries+index);fitted_image(GLOBAL(ren,void*),icon,console_width[slot],console_height[slot],57,92+divide(y-95,45)*45+2,42,38);return;}
+  if(index>=0&&index<GLOBAL(ne,int)){
+   int has_icon=game_row_kind(entries+index)>=0||game_console_texture(entries+index)!=0;
+   if(has_icon||game_layout()){x=has_icon?106:126;max=(game_layout()?game_panel().x-36:828)-x;}
+   if(entries[index].kind==3){game_list_text(entries+index,font,color,x,y,max,index==GLOBAL(sel,int));return;}
+   int selected=GLOBAL(sel,int);if(selected>=0&&selected<GLOBAL(ne,int)&&entries[selected].kind!=3)scroll_reset("");
   }
-  font=GLOBAL(fsm,void*);max=60;
  }
+ if(game_layout()&&x>=60&&x<106&&y>=95&&y<=545){font=GLOBAL(fsm,void*);max=60;}
  if(game_layout()&&x==828&&y==606)x=game_panel().x-36;
  if(game_backdrop_active()&&y>=72&&y<650&&color==0xff9b8d8du)color=WHITE;
  if(x==190&&y>=95&&y<=545){
@@ -197,7 +212,7 @@ void menu_text(void *font,const char *value,u32 color,int x,int y,int max,int ce
   int drive=drive_index((const char*)ADDR_cur);
   if(drive>=0){print(display,sizeof(display),"USB GAMES  /  %s",drives[drive].label);value=display;}
  }
- if(x==190){Entry *entries=GLOBAL(ents,Entry*);int n=GLOBAL(ne,int);
+ if(x==190||x==106||x==126){Entry *entries=GLOBAL(ents,Entry*);int n=GLOBAL(ne,int);
   for(i=0;i<n;i++){Entry *e=entries+i;if(e->kind!=2)continue;j=drive_index(e->path);if(j<0)continue;
    char old[400];print(old,sizeof(old),"%s  (%d)",e->name,e->count);
    if(!equal(old,value)){print(display,sizeof(display),"%s (%d games)",drives[j].label,e->count);value=display;break;}

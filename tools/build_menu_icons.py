@@ -7,53 +7,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = 256
 SCALE = 4
-# Layers share geometry between SVG and PNG. Black layers cut transparent holes.
-ICONS = {
-    'cartridge': [
-        ('rect', (40,32,216,224), 14, 255),
-        ('rect', (60,52,196,118), 6, 0),
-        ('rect', (64,148,192,160), 4, 0),
-        ('rect', (64,174,160,186), 4, 0),
-    ],
-    'backup': [
-        ('rect', (60,20,196,124), 10, 255),
-        ('rect', (80,38,176,66), 4, 0),
-        ('rect', (80,92,176,104), 4, 0),
-        ('rect', (44,184,212,236), 10, 255),
-        ('rect', (60,180,196,220), 0, 0),
-        ('rect', (116,132,140,180), 0, 255),
-        ('polygon', ((92,168),(164,168),(128,204)), 0, 255),
-    ],
-    'high_scores': [
-        ('rect',(66,28,190,122),18,255),
-        ('rect',(88,46,168,90),4,0),
-        ('rect',(108,116,148,194),4,255),
-        ('rect',(68,200,188,224),6,255),
-        ('rect',(36,42,78,108),14,255),
-        ('rect',(48,54,66,90),5,0),
-        ('rect',(178,42,220,108),14,255),
-        ('rect',(190,54,208,90),5,0),
-    ],
-    'high_scores_restore': [
-        ('rect',(44,28,212,80),10,255),
-        ('rect',(60,44,196,82),0,0),
-        ('rect',(116,72,140,130),0,255),
-        ('polygon',((92,98),(164,98),(128,62)),0,255),
-        ('rect',(60,140,196,236),10,255),
-        ('rect',(80,158,176,186),4,0),
-        ('rect',(80,208,176,218),4,0),
-    ],
-    'usb': [
-        ('rect', (88,24,168,108), 8, 255),
-        ('rect', (100,40,116,68), 2, 0),
-        ('rect', (140,40,156,68), 2, 0),
-        ('rect', (72,92,184,232), 16, 255),
-        ('rect', (120,120,136,184), 6, 0),
-        ('ellipse', (120,202,136,218), 0, 0),
-    ],
-
-}
-
+from menu_icon_geometry import MENU_ICONS as ICONS, rasterize
 
 
 def console_icon_mask(source):
@@ -76,25 +30,16 @@ def build():
     destination = ROOT/'examples/menu-icons'
     destination.mkdir(parents=True, exist_ok=True)
     for name,layers in ICONS.items():
-        mask = Image.new('L',(SIZE*SCALE,SIZE*SCALE),0)
-        draw = ImageDraw.Draw(mask)
         svg = []
         for shape,coordinates,radius,value in layers:
             color = '#fff' if value else '#000'
-            if shape=='polygon':
-                points = [(x*SCALE,y*SCALE) for x,y in coordinates]
-                draw.polygon(points,fill=value)
-                svg.append(f'<polygon points={quoteattr(" ".join(f"{x},{y}" for x,y in coordinates))} fill="{color}"/>')
+            if shape=='path':svg.append(f'<path d={quoteattr(coordinates)} fill="{color}"/>')
+            elif shape=='polygon':svg.append(f'<polygon points={quoteattr(" ".join(f"{x:g},{y:g}" for x,y in coordinates))} fill="{color}"/>')
             else:
-                x0,y0,x1,y1 = coordinates
-                scaled = tuple(v*SCALE for v in coordinates)
-                if shape=='rect':
-                    draw.rounded_rectangle(scaled,radius=radius*SCALE,fill=value)
-                    svg.append(f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" rx="{radius}" fill="{color}"/>')
-                else:
-                    draw.ellipse(scaled,fill=value)
-                    svg.append(f'<ellipse cx="{(x0+x1)/2:g}" cy="{(y0+y1)/2:g}" rx="{(x1-x0)/2:g}" ry="{(y1-y0)/2:g}" fill="{color}"/>')
-        alpha = mask.resize((SIZE,SIZE),Image.Resampling.LANCZOS)
+                x0,y0,x1,y1=coordinates
+                if shape=='rect':svg.append(f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" rx="{radius}" fill="{color}"/>')
+                else:svg.append(f'<ellipse cx="{(x0+x1)/2:g}" cy="{(y0+y1)/2:g}" rx="{(x1-x0)/2:g}" ry="{(y1-y0)/2:g}" fill="{color}"/>')
+        alpha = rasterize(layers,SIZE,SCALE)
         image = Image.new('RGBA',(SIZE,SIZE),(255,255,255,255))
         image.putalpha(alpha)
         target = destination

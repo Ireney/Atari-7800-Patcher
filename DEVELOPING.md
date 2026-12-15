@@ -282,3 +282,69 @@ masks. Each mask/tint is decoded and uploaded once, then its texture is reused.
 No drive assets or new SDL imports are needed. The native renderer already sets
 `SDL_RENDER_SCALE_QUALITY=1` for smooth texture downsampling. The ARM harness
 checks fractional alpha coverage, source size, caching and native Back entries.
+
+## Consistent menu item symbols
+
+`game_row_kind()` classifies native entries and high-score actions by semantics.
+Native Back entries and high-score back/done/cancel actions share the Back mask;
+Drive entries and drive selections use the USB key mask; directories within a
+drive use the folder mask; SCORE/SCORES and score-view actions
+use the trophy. Cartridge, backup and restore use a shared Fuji-labelled case.
+High-score system choices reuse the corresponding game controller masks.
+Saved high-score backup files use the backup mask; navigation keeps its Back arrow.
+The row cache is indexed by icon kind and text tint. All row symbols occupy a
+38×38 box centered in the 42-pixel selection row, with titles aligned at x=106.
+
+Shared geometry in `tools/menu_icon_geometry.py` feeds both PNG/SVG panel assets
+and the embedded 128×128 row masks. Regenerate both icon sets before rebuilding
+the standalone payload. Firmware installation must update the bundled cartridge,
+backup, trophy, score-view, score-backup and restore PNGs as well as `romenu.bin`.
+A USB INI override continues to select its drive file; refresh copied example
+PNGs separately when adopting the new artwork.
+
+## Menu design rules
+
+Use these conventions for future menu changes. Keep the native SDL interface,
+smooth fonts, controller behavior and immediate game launch intact.
+
+- Classify symbols by entry semantics. All Back and high-score return/cancel
+  actions use the same arrow; USB drive entries use the USB key; DIR within a drive uses a folder; SCORE/SCORES and score-view
+  actions use the handled-cup trophy. Cartridge, backup and restore share the
+  rectangular Fuji-labelled cartridge, with arrows indicating backup/restore.
+- Generate panel PNG/SVG artwork and inline masks from shared vector geometry.
+  Use high-resolution antialiased alpha coverage, preserve transparency while
+  tinting, and cache textures by icon kind and text color. Use the selected text
+  color for the selected row. Center a 38×38 icon in each 42-pixel row; align
+  recognized row titles at x=106.
+- Game-row and high-score system-choice controllers are top-down silhouettes: one-button 2600 joystick and
+  7800 gamepad with round left control and two lower-right buttons. Retain console
+  artwork in other panels. Unknown game-system tags keep their text fallback.
+- Vertically center text in headers, footers and menu rows, including screenshots.
+  Keep the two footer lines compact with lower-edge clearance. Preserve the
+  translucent header, footer and highlight and readable shading behind text.
+- Show position counters only for nonempty folder/file browsers, including drive
+  pickers, backup lists and saved-score files. Hide them in the root action menu,
+  system/action selectors, confirmations, results and empty placeholder lists.
+- Show covers quickly; defer INI and rich artwork until one second idle. Keep
+  cover and Back panels at 360 pixels. A readable INI starts the 280 ms expansion
+  to 720 pixels followed by a 220 ms clipped cover-out/detail-in transition.
+  Fade backgrounds over 200 ms. Navigation cancels pending transitions at once.
+- Reuse decoded art and rasterized text during animations. Guarantee the final
+  frame is painted even if a slow frame crosses a deadline. Test cancellation,
+  cache reuse and unsigned tick wraparound. Preserve scrolling display titles,
+  looping descriptions, half-star ratings, and aligned subdued filename icons.
+- Keep root INI overrides for larger panel artwork. When designs change, refresh
+  shared vectors, embedded masks, bundled default PNGs, USB example assets and
+  relevant documentation previews. Existing USB override files require a separate
+  refresh. Rebuild the standalone patcher payload after changing firmware/assets.
+- Preserve the Linux 4.4-compatible ELF mapping described above. Validate the
+  compiled ARM hooks and real menu paths, including native `<<` Back tags and
+  high-score return actions. Inspect screenshots using the actual console font.
+
+The local, Git-excluded `AGENTS.md` points to these rules. README content remains
+focused on user features and usage; build and validation details belong here.
+
+The packaged `PANEL_BASE` must retain the native cartridge-backup builder and
+action hooks. Rebuilding from the older ROM-only base removes the backup menu
+entry even when the launcher and icon assets still support it. Preserve these
+hooks when refreshing the saved base and verify them in packaging regressions.

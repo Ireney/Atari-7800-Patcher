@@ -12,14 +12,23 @@ The bundled files in `examples/menu-icons/` include:
 
 SVG files use `currentColor` and have a red preview color. PNG files are 256 × 256 RGBA images with white RGB values and transparent cutouts. Intermediate alpha values smooth the edges; there are no shaded or multicolored regions.
 
-The menu displays icons in a 200 × 200 area while retaining their aspect ratios. Use transparent RGBA PNGs for custom menu icons. Their original RGB colors are replaced with the primary color; alpha is preserved. The menu does not render SVG files directly, so export SVG edits as transparent PNGs.
+List rows use a shared 38 × 38 area, centered vertically within each row. Native
+Back entries and high-score return/cancel actions share the same arrow. DIR
+entries use a folder; SCORE/SCORES and score-view entries use the trophy.
+Cartridge, backup and restore actions share the Fuji-labelled case, with down/up
+arrows distinguishing backup and restore. Small row symbols are built in; INI
+paths configure the larger panel artwork.
+
+The menu displays panel icons in a 200 × 200 area while retaining their aspect ratios. Use transparent RGBA PNGs for custom menu icons. Their original RGB colors are replaced with the primary color; alpha is preserved. The menu does not render SVG files directly, so export SVG edits as transparent PNGs.
 
 Folder artwork in `examples/folder-icons/` includes `Atari 2600.png`, `Atari 7800.png`, and `ROM Backups.png`. The console outlines are by tezar tantular from Noun Project under CC BY 3.0; original 512 × 512 PNGs and attribution are in [assets/noun-project](../assets/noun-project/). Their alpha bounds are fitted proportionally within 208 × 208 and centered on 256 × 256 canvases. Only scale, alignment, and RGB mask color change. The backups folder reuses the existing backup symbol and its editable SVG counterpart.
 
-`tools/build_menu_icons.py` generates the original menu symbols as SVG/PNG pairs and normalizes the licensed console PNGs. It preserves the downloaded source artwork:
+`tools/menu_icon_geometry.py` holds the shared vector geometry for panel and row
+icons. `tools/build_menu_icons.py` generates the original menu symbols as SVG/PNG pairs and normalizes the licensed console PNGs. It preserves the downloaded source artwork:
 
 ```sh
 python3 tools/build_menu_icons.py
+python3 tools/build_inline_icons.py
 ```
 
 The runtime color comes from `menu_primary_color()` in `firmware/romenu_theme.h`, with a default of `#E82020`. Rebuild the embedded menu payloads after changing bundled artwork or the color provider:

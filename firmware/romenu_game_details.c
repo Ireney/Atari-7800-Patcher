@@ -1,3 +1,4 @@
+#include "romenu_inline_icons.h"
 /* Optional per-ROM companion directory. All paths used to launch games stay native. */
 typedef struct {
  char title[300],year[32],genre[96],developer[96],publisher[96],players[32],rating[32],description[1536];
@@ -21,8 +22,8 @@ static u32 scroll_frame;
 static void *fade_veils[17];
 static void *veil_texture[3],*filename_font,*filename_texture;
 static int filename_font_checked;
-static int mask_width[8],mask_height[8];
-static void *rating_textures[3],*menu_textures[3],*back_textures[3];
+static int mask_width[INLINE_ICON_COUNT],mask_height[INLINE_ICON_COUNT];
+static void *rating_textures[3],*row_textures[INLINE_ICON_COUNT][3];
 #define SELECTED_COLOR 0xff40acf5u
 static void *console_texture[6];
 static int console_checked[6],console_width[6],console_height[6];
@@ -353,7 +354,6 @@ static void *game_filename_font(void) {
  if(!filename_font_checked){filename_font_checked=1;filename_font=FN(TTF_OpenFont,void* (*)(const char*,int))("/oem/vendor/bin/default.ttf",18);}
  return filename_font?filename_font:GLOBAL(fsm,void*);
 }
-#include "romenu_inline_icons.h"
 static void *inline_icon_font;
 static int inline_font_checked;
 static unsigned char inline_alpha[INLINE_ICON_SIZE*INLINE_ICON_SIZE];
@@ -399,11 +399,27 @@ static int game_icon_variant(Entry *e) {
  return game_backdrop_active()?1:0;
 }
 static u32 game_icon_color(int variant) {return variant==2?SELECTED_COLOR:variant==1?WHITE:0xff9b8d8du;}
+/* Classify semantics, not just the native MENU/DIR/SCORE label. */
+static int game_row_kind(Entry *e) {
+ if(e->kind==1)return 5;
+ if(e->kind==4&&(!equal(e->path,"back")||!equal(e->path,"done")||!equal(e->path,"cancel")||!equal(e->name,"Back")))return 5;
+ if(e->kind==3)return -1;
+ if(e->kind==4&&!FN(strncmp,int (*)(const char*,const char*,unsigned))(e->path,"backup-",7))return 11;
+ if(e->kind==4&&!equal(e->path,"2600"))return 6;
+ if(e->kind==4&&!equal(e->path,"7800"))return 7;
+ if((e->kind==2&&drive_index(e->path)>=0)||!FN(strncmp,int (*)(const char*,const char*,unsigned))(e->path,"drive:",6))return 13;
+ if(e->kind==2||!equal(e->tag,"DIR"))return 8;
+ if(!equal(e->tag,"SCORE")||!equal(e->tag,"SCORES")||!equal(e->path,"highscores")||!equal(e->path,"view")||!equal(e->path,"preview"))return 9;
+ if(!equal(e->name,"Atari cartridge menu (original)"))return 10;
+ if(!equal(e->name,"Dump cartridge to USB")||!equal(e->name,"Backup cartridge to USB")||!equal(e->path,"backup"))return 11;
+ if(!equal(e->path,"restore")||!equal(e->path,"confirm"))return 12;
+ return !equal(e->tag,"MENU")?4:-1;
+}
 static void *game_menu_texture(Entry *e) {
+ int kind=game_row_kind(e);if(kind<0)return 0;
  int variant=game_icon_variant(e);
- void **textures=e->kind==1?back_textures:menu_textures;
- if(!textures[variant])textures[variant]=game_mask_texture(GLOBAL(ren,void*),GLOBAL(fsm,void*),e->kind==1?5:4,game_icon_color(variant));
- return textures[variant];
+ if(!row_textures[kind][variant])row_textures[kind][variant]=game_mask_texture(GLOBAL(ren,void*),GLOBAL(fsm,void*),kind,game_icon_color(variant));
+ return row_textures[kind][variant];
 }
 /* Values are normalized to five stars; ties round up to a half-star. */
 static int game_rating_halves(const char *s) {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" color="#E82020">
+  <defs><mask id="shape" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+    <polygon points="215,116 76,116 132,60 114,42 28,128 114,214 132,196 76,140 215,140" fill="#fff"/>
+  </mask></defs>
+  <rect width="256" height="256" fill="currentColor" mask="url(#shape)"/>
+</svg>

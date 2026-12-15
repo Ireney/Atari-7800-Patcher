@@ -324,7 +324,7 @@ class GameDetailsTests(unittest.TestCase):
         self.assertIn('Back to parent folder',[d[0] for d in machine.draws])
         self.assertNotIn('Game title',[d[0] for d in machine.draws if d[1]>=520])
         self.assertNotIn('MENU',[d[0] for d in machine.draws])
-        self.assertTrue(any(op[0]=='mask' and op[1][0]==62 for op in machine.ops))
+        self.assertTrue(any(op[0]=='mask' and op[1][0]==59 for op in machine.ops))
         self.assertFalse(any(op[0]=='marquee' and op[3][0]==548 for op in machine.ops))
         machine.write(0x44b98,1);machine.ops.clear();machine.call('menu_draw',[])
         self.assertIn((880,80,360,564),[op[1] for op in machine.ops if op[0]=='rect'])
@@ -347,7 +347,7 @@ class GameDetailsTests(unittest.TestCase):
         machine=self.machine();machine.entry(kind=0,name='Atari cartridge menu (original)',path='',tag='MENU')
         machine.call('menu_draw',[])
         self.assertNotIn('MENU',[d[0] for d in machine.draws])
-        icon=next(op for op in machine.ops if op[0]=='mask' and op[1][0]==62)
+        icon=next(op for op in machine.ops if op[0]=='mask' and op[1][0]==59)
         pixels=icon[2][2]
         self.assertTrue(any(tuple(pixels[i:i+4])==(245,172,64,255) for i in range(0,len(pixels),4)))
 
@@ -478,8 +478,8 @@ class GameDetailsTests(unittest.TestCase):
                 machine=self.machine();machine.entry(kind=1,name='Back',path='',count=-1,tag=tag)
                 machine.call('menu_draw',[])
                 self.assertNotIn(tag,[d[0] for d in machine.draws])
-                icon=next(op for op in machine.ops if op[0]=='mask' and op[1][0]==62)
-                self.assertEqual(icon[1][2:],(28,26))
+                icon=next(op for op in machine.ops if op[0]=='mask' and op[1][0]==59)
+                self.assertEqual(icon[1][2:],(38,38))
                 pixels=icon[2][2];self.assertIn(0,pixels[3::4]);self.assertIn(255,pixels[3::4])
 
     def test_2600_controller_is_top_down_with_single_fire_and_center_stick(self):
@@ -505,6 +505,53 @@ class GameDetailsTests(unittest.TestCase):
             self.assertGreaterEqual(width,128);self.assertGreaterEqual(height,128)
             alpha=set(pixels[3::4]);self.assertIn(0,alpha);self.assertIn(255,alpha)
             self.assertGreater(len(alpha),8,'Smooth edges require intermediate alpha coverage')
+
+    def test_highscore_back_actions_share_the_browser_arrow(self):
+        machine=self.machine();machine.entry(kind=1,name='Back',path='',tag='<<',count=-1);machine.call('menu_draw',[])
+        expected=next(op[2] for op in machine.ops if op[0]=='mask' and op[1][0]==59)
+        for level in range(1,10):
+            with self.subTest(level=level):
+                machine.call('hs_show',[level]);machine.ops.clear();machine.draws.clear();machine.call('menu_draw',[])
+                icon=next(op for op in machine.ops if op[0]=='mask' and op[1][1]==94)
+                self.assertEqual(icon[2],expected)
+                self.assertEqual(icon[1],(59,94,38,38))
+                self.assertFalse(any(d[0] in ('MENU','<<') and d[1]<100 for d in machine.draws))
+
+    def test_highscore_system_rows_reuse_game_controller_masks(self):
+        for system in ('2600','7800'):
+            machine=self.machine();machine.entry(kind=3,name='Game',tag=system,path='/media/usb0/game',count=0)
+            machine.call('menu_draw',[])
+            expected=next(op[2] for op in machine.ops if op[0]=='mask' and op[1]==(59,94,38,38))
+            machine.entry(kind=4,name='Atari '+system,tag='MENU',path=system,count=-1)
+            machine.ops.clear();machine.call('menu_draw',[])
+            actual=next(op[2] for op in machine.ops if op[0]=='mask' and op[1]==(59,94,38,38))
+            self.assertEqual(actual,expected)
+
+    def test_directory_and_score_rows_use_their_semantic_icons(self):
+        machine=self.machine();captured={}
+        cases=[('folder',2,'Games','DIR','/media/usb0/Games'),('drive_picker',4,'Drive','DIR','drive:0'),('usb',2,'usb0','DIR','/media/usb0'),
+               ('trophy',4,'High scores','SCORES','highscores'),('score',4,'Galaga','SCORE','score:1_0'),
+               ('view',4,'View current high scores','MENU','view'),
+               ('backup_action',4,'Back up high scores','MENU','backup'),('backup_file',4,'backup-000003 (3 files)','MENU','backup-000003')]
+        for key,kind,name,tag,path in cases:
+            machine.entry(kind=kind,name=name,tag=tag,path=path,count=0);machine.ops.clear();machine.draws.clear();machine.call('menu_draw',[])
+            icon=next(op for op in machine.ops if op[0]=='mask' and op[1][1]==94)
+            self.assertEqual(icon[1],(59,94,38,38));captured[key]=icon[2]
+            self.assertNotIn(tag,[d[0] for d in machine.draws if d[1]<100])
+        self.assertEqual(captured['backup_action'],captured['backup_file'])
+        self.assertNotEqual(captured['backup_file'],captured['trophy'])
+        self.assertEqual(captured['usb'],captured['drive_picker'])
+        self.assertNotEqual(captured['folder'],captured['usb'])
+        self.assertEqual(captured['trophy'],captured['score']);self.assertEqual(captured['score'],captured['view'])
+        self.assertNotEqual(captured['folder'],captured['trophy'])
+
+    def test_unselected_back_row_does_not_restart_game_title_scroll(self):
+        machine,path=self.game(b'title='+b'A'*120+b'\n',settle=False)
+        machine.u.mem_write(machine.entries+924,bytes(machine.u.mem_read(machine.entries,924)))
+        machine.u.mem_write(machine.entries,struct.pack('<i300s16si600s',1,b'Back',b'<<',-1,b''));machine.write(0x44fac,2);machine.write(0x44b98,1)
+        machine.call('menu_draw',[]);machine.ticks+=1000;machine.call('menu_draw',[])
+        machine.ticks+=2400;machine.ops.clear();machine.call('menu_draw',[])
+        self.assertTrue(any(op[0]=='marquee' and op[3][0]==106 and op[2][0]>0 for op in machine.ops))
 
     def test_scan_skips_companion_directories_even_with_unknown_type(self):
         machine=self.machine()

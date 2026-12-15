@@ -350,8 +350,7 @@ expands the panel smoothly to twice its width, then slides the cover out as the
 rich details slide in.
 The background fades in during expansion and fades out when you navigate away.
 Games without an INI keep the narrow cover view. Selecting Back within a game directory uses the same narrow panel
-and shows the folder with a navigation hint. A back arrow identifies Back; other
-menu entries use a menu icon. Game rows use top-down controller silhouettes: the classic one-button joystick
+and shows the folder with a navigation hint. A back arrow identifies Back. Game rows use top-down controller silhouettes: the classic one-button joystick
 for 2600 and a two-button gamepad for 7800, with text tags for other systems. Folder
 panels and other menu displays keep their existing console artwork. Icons follow the row's text color, including the
 highlight color when selected. Controller, navigation, filename and rating icons
@@ -439,6 +438,10 @@ The supplied [folder icons](examples/folder-icons/) include Atari 2600 and Atari
 
 ### Menu details and icons
 
+Position counters such as “1 of 4” appear only while browsing folders or files,
+including backup and saved-score lists. Action menus, confirmations and result
+screens omit them.
+
 The right-hand panel explains the selected item:
 
 | Selection | Panel contents |
@@ -456,9 +459,26 @@ The right-hand panel explains the selected item:
 
 **Cartridge backup selected**
 
-![Backup cartridge to USB labeled MENU, with the backup icon and Press Fire to back up](docs/images/menu-panel-backup.png?v=408b437)
+![Backup cartridge to USB with the Fuji-labelled cartridge backup icon and Press Fire to back up](docs/images/menu-panel-backup.png?v=408b437)
 
-The menu includes transparent default icons. To use your own, place an `atari-menu.ini` file in the **root of the USB drive**, with icon paths relative to that root:
+**High scores selected**
+
+The cup-shaped trophy identifies the High scores menu and score entries. It is included in the firmware and
+appears by default, even without an INI override.
+
+![High scores selected with the trophy icon and saved-score management instructions](docs/images/menu-panel-high-scores.png)
+
+Menu rows use a consistent set of symbols: a Back arrow for return actions, a
+USB key for drive entries, a folder for directories within a drive, and a trophy
+for SCORES and score-view entries. The Atari 2600 and Atari 7800 high-score
+system choices use the same controller symbols as game rows. Saved high-score
+backup files use the backup icon. Cartridge,
+backup and restore actions share a cartridge case with a Fuji logo on its label;
+direction arrows distinguish saving a backup from restoring one. Row symbols
+follow the selected text color and use the same antialiased sizing.
+
+Small row symbols are built into the firmware. The root INI controls the larger
+panel illustrations, which also have bundled defaults. To use your own, place an `atari-menu.ini` file in the **root of the USB drive**, with icon paths relative to that root:
 
 ```ini
 [cartridge]
@@ -469,6 +489,9 @@ icon=menu-icons/backup.png
 
 [usb]
 icon=menu-icons/usb.png
+
+[high_scores]
+icon=menu-icons/high_scores.png
 ```
 
 Your drive would look like this:
@@ -479,6 +502,7 @@ menu-icons/
   cartridge.png
   backup.png
   usb.png
+  high_scores.png
 Atari 2600/
   berzerk.a26
 Atari 7800/
@@ -487,9 +511,12 @@ Atari 7800/
 
 Copy the supplied [example metadata file](examples/atari-menu.ini) and [transparent icons](examples/menu-icons/) to get started. The flat menu icons appear in red. Use transparent RGBA PNGs for your own icons or logos: their alpha channel defines the shape, and the menu applies its primary color in place of the image’s original colors. Icons are fitted into a 200 × 200 area while preserving their proportions.
 
-Editable SVG versions of the cartridge, backup, and USB symbols are included alongside their PNGs. The Atari console icons use the licensed PNG artwork credited below. Export custom SVG edits as transparent PNGs for the menu; the menu loads PNG files. Game box art retains its original colors.
+Editable SVG versions of the cartridge, backup, restore, trophy, folder, Back and USB symbols are included alongside their PNGs. The Atari console icons use the licensed PNG artwork credited below. Export custom SVG edits as transparent PNGs for the menu; the menu loads PNG files. Game box art retains its original colors.
 
-The `cartridge`, `backup`, and `usb` sections control their **top-level menu icons**. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
+The `cartridge`, `backup`, `usb`, and `high_scores` sections control their **top-level menu icons**. The trophy file is named `high_scores.png`. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
+
+To adopt the redesigned panel icons with an existing INI override, replace the
+PNG files on your drive with the updated files from `examples/menu-icons/`.
 
 Omit a section to keep its default icon, or set `icon=none` to hide that icon. Missing or unreadable custom images fall back to the default. Use relative paths without `..` components. Restart the menu after changing the metadata or images.
 
