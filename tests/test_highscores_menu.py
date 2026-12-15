@@ -43,8 +43,8 @@ class HighScoreMenuTests(unittest.TestCase):
             m.call('hs_load',[]);m.call('hs_show',[5])
 
     def open_scores(self,m):
-        self.assertEqual(self.entries(m),['Atari cartridge menu (original)','High scores','Recently played'])
-        self.choose(m,1)
+        self.assertEqual(self.entries(m),['Recently played','Play cartridge','High scores'])
+        self.choose(m,2)
         self.assertEqual(self.entries(m),['Back','Atari 2600','Atari 7800'])
 
     def test_fire_bounce_and_hold_do_not_activate_new_submenu(self):
@@ -57,16 +57,17 @@ class HighScoreMenuTests(unittest.TestCase):
         m.ticks+=20;m.call('menu_act',[5])
         self.assertEqual(self.entries(m),['Back','View current high scores','Back up high scores','Restore high scores'])
 
-    def test_root_menu_items_are_grouped_before_directories(self):
+    def test_root_menu_order_preserves_drive_selection(self):
         m=MenuMachine(self.binary,self.report['exports'])
         m.root_selected=1
         m.root_entries=[(0,'Atari cartridge menu (original)','MENU',-1,''),
-            (2,'Lexar','DIR',10,'/media/usb0'),(4,'Backup cartridge to USB','',-1,'')]
+            (2,'Lexar','DIR',10,'/media/usb0'),(4,'Backup cartridge to USB','',-1,''),
+            (2,'Second drive','DIR',4,'/media/usb1')]
         m.u.mem_write(0x44980,b'/media\0');m.u.mem_write(0x320000,b'/media\0')
         m.call('menu_enter',[0x320000,0x320006])
-        self.assertEqual(self.entries(m),['Atari cartridge menu (original)','Backup cartridge to USB','High scores','Recently played','Lexar'])
-        self.assertEqual(struct.unpack('<I',m.u.mem_read(0x44b98,4))[0],4)
-        self.assertEqual(m.string(m.entries+924+304),'MENU')
+        self.assertEqual(self.entries(m),['Recently played','Lexar','Second drive','Play cartridge','High scores','Backup cartridge to USB'])
+        self.assertEqual(struct.unpack('<I',m.u.mem_read(0x44b98,4))[0],1)
+        self.assertEqual(m.string(m.entries+3*924+304),'MENU')
 
     def test_submenu_navigation_panel_and_return(self):
         m=self.machine();self.open_scores(m)
@@ -147,7 +148,7 @@ class HighScoreMenuTests(unittest.TestCase):
 
     def test_missing_backups_and_custom_icon(self):
         m=self.machine();m.files['/media/usb0/atari-menu.ini']=b'[high_scores]\nicon=menu-icons/trophy.png\n'
-        m.write(0x44b98,1);m.panel();self.assertIn('/media/usb0/menu-icons/trophy.png',m.images)
+        m.write(0x44b98,2);m.panel();self.assertIn('/media/usb0/menu-icons/trophy.png',m.images)
         self.open_scores(m);self.choose(m,1);self.choose(m,3);self.choose(m,2)
         self.assertEqual(self.entries(m),['Back','No backups found'])
         self.choose(m,1);self.assertIsNone(m.exit_code)

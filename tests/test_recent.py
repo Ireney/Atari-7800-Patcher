@@ -121,14 +121,14 @@ class RecentMenuTests(unittest.TestCase):
 
     def test_empty_back_controller_and_clock(self):
         m=self.machine()
-        self.assertEqual(self.names(m)[-1],'Recently played')
+        self.assertEqual(self.names(m)[0],'Recently played')
         self.assertFalse(self.counter(m))
-        self.choose(m,2)
+        self.choose(m,0)
         self.assertEqual(self.names(m),['Back','No recently played games'])
         self.assertFalse(self.counter(m))
         self.choose(m,1); self.assertEqual(m.exit_code,None)
         self.choose(m,0,6); self.assertIn('Recently played',self.names(m))
-        m.write(0x44b98,2);m.call('menu_text',[1,0x320000,0xffffffff,60,95,60,0])
+        m.write(0x44b98,0);m.call('menu_text',[1,0x320000,0xffffffff,60,95,60,0])
         self.assertTrue(m.masks)
         self.assertIn('/oem/vendor/bin/romenu-icon-recent.png',m.images+m.panel())
 
@@ -136,7 +136,7 @@ class RecentMenuTests(unittest.TestCase):
         path='/media/usb0/Atari 7800/Ballblazer.a78'
         m=self.machine(f'7800\tBallblazer\t{path}\n'.encode())
         m.game_record(7,path,'7800')
-        self.choose(m,2)
+        self.choose(m,0)
         self.assertEqual(self.names(m),['Back','Ballblazer'])
         self.assertTrue(self.counter(m))
         self.assertEqual(struct.unpack('<i',m.u.mem_read(m.entries+924+320,4))[0],7)
@@ -159,7 +159,7 @@ class RecentMenuTests(unittest.TestCase):
     def test_native_cover_and_launch_before_metadata_pause(self):
         path='/media/usb0/Atari 7800/Game.a78'
         m=self.machine(f'7800\tGame\t{path}\n'.encode())
-        m.game_record(3,path,'7800');self.choose(m,2)
+        m.game_record(3,path,'7800');self.choose(m,0)
         legacy='/media/usb0/Atari 7800/images/Game.png';m.files[legacy]=b'legacy art'
         m.write(0x44b98,1);m.write(0x44890,0)
         m.call('menu_draw',[]);m.ticks+=100;m.call('menu_delay',[12])
@@ -170,7 +170,7 @@ class RecentMenuTests(unittest.TestCase):
 
     def test_back_and_unscanned_records(self):
         m=self.machine(b'7800\tMissing\t/media/usb0/missing.a78\n')
-        self.choose(m,2);self.assertEqual(self.names(m),['Back','No recently played games'])
+        self.choose(m,0);self.assertEqual(self.names(m),['Back','No recently played games'])
         self.choose(m,0);self.assertIn('Recently played',self.names(m))
 
     def test_packaged_launcher_and_backend(self):

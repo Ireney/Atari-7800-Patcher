@@ -344,7 +344,7 @@ class GameDetailsTests(unittest.TestCase):
         self.assertEqual(colors[-2:],[(141,141,155),(245,172,64)])
         images=list(machine.images);renders=machine.text_renders;machine.write(0x44b98,0);machine.call('menu_draw',[])
         self.assertEqual(machine.images,images);self.assertEqual(machine.text_renders,renders)
-        machine=self.machine();machine.entry(kind=0,name='Atari cartridge menu (original)',path='',tag='MENU')
+        machine=self.machine();machine.entry(kind=0,name='Play cartridge',path='',tag='MENU')
         machine.call('menu_draw',[])
         self.assertNotIn('MENU',[d[0] for d in machine.draws])
         icon=next(op for op in machine.ops if op[0]=='mask' and op[1][0]==59)
@@ -498,7 +498,7 @@ class GameDetailsTests(unittest.TestCase):
         machine.write(0x44fac,2);machine.u.mem_write(machine.entries+924,bytes(machine.u.mem_read(machine.entries,924)))
         machine.u.mem_write(machine.entries,struct.pack('<i300s16si600s',1,b'Back',b'<<',-1,b''));machine.call('menu_draw',[])
         masks=list(machine.masks.values())
-        menu=self.machine();menu.entry(kind=0,name='Atari cartridge menu (original)',path='',tag='MENU');menu.call('menu_draw',[])
+        menu=self.machine();menu.entry(kind=0,name='Play cartridge',path='',tag='MENU');menu.call('menu_draw',[])
         masks+=list(menu.masks.values())
         self.assertGreaterEqual(len(masks),7)
         for width,height,pixels in masks:

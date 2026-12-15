@@ -13,7 +13,7 @@ You need an **Atari 7800+**, the supported **2.0.1.7 firmware image**, **Python 
 3. Copy your own `.a26` (2600) and `.a78` (7800) ROM backups onto the FAT32 drive. Connect the drive and console power through the OTG adapter, then start the console.
 4. Choose a game with **Up/Down** and press **Fire 1** to play. Hold the console’s **Select + Reset** buttons for **three seconds** to leave a USB game and return to the menu.
 
-To play a cartridge, choose the original Atari cartridge menu instead of a ROM.
+To play a cartridge, choose **Play cartridge** instead of a ROM.
 
 ## Downloads
 
@@ -78,11 +78,11 @@ The label on the left tells you what an entry does:
 
 | Label | Meaning |
 | --- | --- |
-| **MENU** | A menu action, including **Atari cartridge menu (original)**, **Backup cartridge to USB**, and **High scores** |
+| **MENU** | A menu action, including **Play cartridge**, **Backup cartridge to USB**, and **High scores** |
 | **DIR** | A USB drive or folder you can browse |
 | **SCORE** | A saved game's score table; select it to see scores in the right-hand panel |
 
-On the main menu, **MENU** actions are always grouped at the top, followed by **DIR** drive entries. **Backup cartridge to USB** is a menu action even though it saves its output to a USB drive.
+The main menu lists **Recently played** first, then each connected **USB drive**, **Play cartridge**, **High scores**, and **Backup cartridge to USB** (when available). **Backup cartridge to USB** is a menu action even though it saves its output to a USB drive.
 
 The menu searches folders up to **five levels deep** and accepts these file types:
 
@@ -121,7 +121,7 @@ ROMs stay hidden until launched from their new location.
 
 ### Original cartridges
 
-Choose the original Atari cartridge menu from the USB browser to play an inserted cartridge.
+Choose **Play cartridge** from the main menu to play an inserted cartridge.
 
 Without a flash drive containing usable games, the console falls back to Atari’s original cartridge menu. An inserted cartridge plays through that menu; without a cartridge, Atari’s “no game detected” screen appears.
 
@@ -462,7 +462,7 @@ The right-hand panel explains the selected item:
 | Selection | Panel contents |
 | --- | --- |
 | USB drive | Drive name, game count, and “Press Fire to browse” |
-| Atari cartridge menu | Cartridge icon and instructions for playing the inserted cartridge |
+| Play cartridge | Cartridge icon and instructions for playing the inserted cartridge |
 | Recently played | Clock icon and quick access to your ten most recently launched games |
 | High scores | Trophy icon and instructions for managing saved scores |
 | Backup cartridge to USB, when available | Backup icon and instructions for saving the cartridge to the drive |

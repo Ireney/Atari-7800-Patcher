@@ -411,7 +411,7 @@ static int game_row_kind(Entry *e) {
  if((e->kind==2&&drive_index(e->path)>=0)||!FN(strncmp,int (*)(const char*,const char*,unsigned))(e->path,"drive:",6))return 13;
  if(e->kind==2||!equal(e->tag,"DIR"))return 8;
  if(!equal(e->tag,"SCORE")||!equal(e->tag,"SCORES")||!equal(e->path,"highscores")||!equal(e->path,"view")||!equal(e->path,"preview"))return 9;
- if(!equal(e->name,"Atari cartridge menu (original)"))return 10;
+ if((!equal(e->name,"Atari cartridge menu (original)")||!equal(e->name,"Play cartridge")))return 10;
  if(!equal(e->name,"Dump cartridge to USB")||!equal(e->name,"Backup cartridge to USB")||!equal(e->path,"backup"))return 11;
  if(!equal(e->path,"restore")||!equal(e->path,"confirm"))return 12;
  return !equal(e->tag,"MENU")?4:-1;

@@ -231,7 +231,7 @@ void menu_present(void *renderer) {
  if(selected<0||selected>=n)goto present;
  e=entries+selected;
  if(e->kind!=3)scroll_reset("");
- if(!equal(e->name,"Atari cartridge menu (original)"))slot=0;
+ if((!equal(e->name,"Atari cartridge menu (original)")||!equal(e->name,"Play cartridge")))slot=0;
  else if(!equal(e->name,"Dump cartridge to USB")||!equal(e->name,"Backup cartridge to USB"))slot=1;
  else if(e->kind==2&&(di=drive_index(e->path))>=0)slot=2;
  if(!equal(e->path,"recent")||(recent_level&&!equal(e->path,"none")))slot=9;

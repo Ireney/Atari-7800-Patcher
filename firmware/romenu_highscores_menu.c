@@ -74,16 +74,24 @@ static void hs_preview(int page) {
  char request[128];print(request,sizeof(request),"preview\t%d\t%d\t%s:%d\n",hs_system,hs_drive,hs_backup,page);
  FN(write_file,void (*)(const char*,const char*))("/tmp/romenu-highscores-request",request);FN(finish,void (*)(int))(20);
 }
-/* Stable grouping retains the order and selection within each category. */
+/* Stable ordering keeps connected drives in their native order. */
+static int menu_root_rank(const Entry *e) {
+ if(!equal(e->path,"recent"))return 0;
+ if(e->kind==2)return 1;
+ if(e->kind==0)return 2;
+ if(!equal(e->path,"highscores"))return 3;
+ return 4;
+}
 static void menu_group_actions(void) {
- Entry *entries=GLOBAL(ents,Entry*),temporary;int n=GLOBAL(ne,int),i,j,next=0,selected=GLOBAL(sel,int);
- for(i=0;i<n;i++)if(entries[i].kind==0||entries[i].kind==4){
-  copy(entries[i].tag,sizeof(entries[i].tag),"MENU");
+ Entry *entries=GLOBAL(ents,Entry*),temporary;int n=GLOBAL(ne,int),i,j,selected=GLOBAL(sel,int);
+ for(i=0;i<n;i++){
+  if(!equal(entries[i].name,"Atari cartridge menu (original)"))copy(entries[i].name,sizeof(entries[i].name),"Play cartridge");
+  if(entries[i].kind==0||entries[i].kind==4)copy(entries[i].tag,sizeof(entries[i].tag),"MENU");
   FN(memcpy,void* (*)(void*,const void*,unsigned))(&temporary,entries+i,sizeof(Entry));
-  for(j=i;j>next;j--)FN(memcpy,void* (*)(void*,const void*,unsigned))(entries+j,entries+j-1,sizeof(Entry));
-  FN(memcpy,void* (*)(void*,const void*,unsigned))(entries+next,&temporary,sizeof(Entry));
-  if(selected==i)selected=next;else if(selected>=next&&selected<i)selected++;
-  next++;
+  for(j=i;j>0&&menu_root_rank(entries+j-1)>menu_root_rank(&temporary);j--)
+   FN(memcpy,void* (*)(void*,const void*,unsigned))(entries+j,entries+j-1,sizeof(Entry));
+  FN(memcpy,void* (*)(void*,const void*,unsigned))(entries+j,&temporary,sizeof(Entry));
+  if(selected==i)selected=j;else if(selected>=j&&selected<i)selected++;
  }
  GLOBAL(sel,int)=selected;
 }

@@ -96,7 +96,7 @@ class MenuPanelTests(unittest.TestCase):
         self.assertEqual(machine.presents,1)
 
     def test_special_menu_icons_and_custom_metadata(self):
-        for name,key,expected in [('Atari cartridge menu (original)','cartridge','Play a cartridge'),
+        for name,key,expected in [('Play cartridge','cartridge','Play a cartridge'),
                                   ('Backup cartridge to USB','backup','Back up your cartridge')]:
             with self.subTest(key=key):
                 machine = self.machine(f'[{key}]\nicon = menu-icons/custom.png\n')

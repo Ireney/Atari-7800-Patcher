@@ -131,13 +131,13 @@ def main():
         base, binary = Path(temp)/'base.bin',Path(temp)/'menu.bin'
         base.write_bytes(native)
         report = build(base,binary)
-        root_entries = [(0,'Atari cartridge menu (original)','MENU',-1,''),
-                        (0,'Backup cartridge to USB','MENU',-1,''),
+        root_entries = [(4,'Recently played','MENU',-1,'recent'),
+                        (2,'usb0','DIR',870,'/media/usb0'),
+                        (0,'Play cartridge','MENU',-1,''),
                         (4,'High scores','MENU',-1,'highscores'),
-                        (4,'Recently played','MENU',-1,'recent'),
-                        (2,'usb0','DIR',870,'/media/usb0')]
+                        (4,'Backup cartridge to USB','MENU',-1,'')]
         scenarios = [(key,'/media',root_entries,selected,None)
-                     for selected,key in enumerate(('cartridge','backup','high-scores','recent','usb'))]
+                     for selected,key in enumerate(('recent','usb','cartridge','high-scores','backup'))]
         folder_entries = [(1,'Back','MENU',-1,'')]+[
             (2,name,'DIR',count,'/media/usb0/'+name)
             for name,count in (('Atari 2600',800),('Atari 7800',68),('ROM Backups',2))]
