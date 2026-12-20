@@ -24,6 +24,60 @@ This produces an OEM partition image, not a full firmware update package. It doe
 
 Host tests exercise pixel output, virtual pages, padded stride, unsupported pixel formats, embedded shell syntax, and repeatable payload generation. Transition visibility depends on the console handing the display back to its fbdev buffer.
 
+## Versioning and changelog
+
+`PATCH_VERSION` in `patch_atari_usb_menu.py` is the single source of the USB menu
+version. Keep it at **`1.0.0`** while preparing the initial release. Keep the
+constant in the standalone script so users do not need a separate version file
+when downloading and running the Python patcher.
+
+Use semantic versions without a `v` prefix:
+
+| Change | Example following 1.0.0 |
+| --- | --- |
+| Backwards-compatible bug fix | `1.0.1` |
+| Backwards-compatible feature | `1.1.0` |
+| Incompatible change | `2.0.0` |
+| Prerelease for testing | `1.1.0-beta.1` |
+
+This version is independent of Atari's stock firmware version, `2.0.1.7`.
+The patcher uses `PATCH_VERSION` for its `--version` output, installed
+`USB Menu 1.0.0` label, and default output filename. Release packaging reads
+the same constant for the firmware filename and build metadata. A release tag
+must match it exactly, such as `1.0.0`; the workflow rejects a mismatch.
+Between releases, use Git commit hashes to identify source revisions rather
+than incrementing the patch version on every commit.
+
+Record user-visible additions, changes, fixes, and compatibility limitations in
+[CHANGELOG.md](CHANGELOG.md) under **Unreleased** as part of each feature or fix
+pull request. Use the relevant `Added`, `Changed`, `Fixed`, `Removed`, or
+`Security` subsection only when it has entries. Describe the effect on users;
+keep build commands, test results, and implementation notes in developer
+documentation or the pull request. Documentation-only edits do not require a
+version bump or a changelog entry unless they change user-facing instructions
+in a way that deserves release notes.
+
+When the user authorizes preparing the next release:
+
+1. Create a `feature/...` or `fix/...` branch and a pull request. Choose the next
+   version according to the changes above and update `PATCH_VERSION` once in
+   that release-preparation PR. The initial release stays at `1.0.0`.
+2. Move the accumulated changelog entries into a section such as
+   `## [1.0.0] - Unreleased`, retaining an **Unreleased** section for subsequent
+   work. Do not invent a publication date or describe a pending version as
+   already released. Update version examples and screen captures when needed.
+3. Check the script's version with
+   `python3 patch_atari_usb_menu.py --version`, then run the checks appropriate
+   to the code changes. A version-only bump fills the existing screen-label
+   slot and does not require recompiling that hook.
+4. Obtain explicit approval before merging or pushing to `main`. A reviewed PR
+   or version bump does not authorize a draft build or production release.
+5. Only when the user explicitly requests a draft or production release, follow
+   [Firmware release automation](docs/releasing.md). Keep release automation
+   disabled until then. After publication, record the actual release date as
+   `YYYY-MM-DD` in the version's changelog heading through a pull request and
+   remove any initial-release notice that no longer applies.
+
 ## Documentation screenshots
 
 Generate the README’s transition screenshots with:
