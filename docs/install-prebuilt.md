@@ -7,14 +7,14 @@ Pac-Man Edition. This is a community customization, not an official Atari releas
 
 Download these assets from the same release:
 
-- `Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img`
+- `Atari_Firmware_7800plus_2.0.1.7_USB_Menu_1.0.0.img`
 - `SHA256SUMS`
 - `INSTALL.md`
 - `build-info.json`
 
-The filename includes the USB menu patch version (for example, `v1.1.0`),
+The filename includes the USB menu patch version (for example, `1.0.0`),
 separate from Atari firmware `2.0.1.7`. The original **No Game Detected** screen
-shows the installed patch version as **USB Menu v1.1.0**.
+shows the installed patch version as **USB Menu 1.0.0**.
 
 The source-code ZIP/TAR downloads are project sources, not firmware updates.
 Back up your high scores to USB before updating. Keep the official stock updater
@@ -25,7 +25,7 @@ for recovery. Keep power and USB connected until flashing reports success.
 On Windows, run PowerShell in the download folder:
 
 ```powershell
-Get-FileHash .\Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img -Algorithm SHA256
+Get-FileHash .\Atari_Firmware_7800plus_2.0.1.7_USB_Menu_1.0.0.img -Algorithm SHA256
 ```
 
 Compare the hash with the image's entry in `SHA256SUMS`. Stop if it differs.
@@ -65,9 +65,9 @@ After verifying the download, open Terminal in its folder. Extract the loader
 and patched OEM partition using macOS's built-in tools:
 
 ```sh
-test "$(stat -f%z Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img)" = 96520664 || exit 1
-tail -c +103 Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img | head -c 192846 > atari-loader.bin
-tail -c +201141 Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img | head -c 33554432 > patched-oem.img
+test "$(stat -f%z Atari_Firmware_7800plus_2.0.1.7_USB_Menu_1.0.0.img)" = 96520664 || exit 1
+tail -c +103 Atari_Firmware_7800plus_2.0.1.7_USB_Menu_1.0.0.img | head -c 192846 > atari-loader.bin
+tail -c +201141 Atari_Firmware_7800plus_2.0.1.7_USB_Menu_1.0.0.img | head -c 33554432 > patched-oem.img
 test "$(stat -f%z atari-loader.bin)" = 192846 || exit 1
 test "$(stat -f%z patched-oem.img)" = 33554432 || exit 1
 ```

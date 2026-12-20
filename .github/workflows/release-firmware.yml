@@ -4,18 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag matching PATCH_VERSION in the selected source (for example v1.1.0)'
+        description: 'Semantic version matching PATCH_VERSION (for example 1.0.0; no v prefix)'
         required: true
         type: string
-  push:
-    tags:
-      - 'v*'
 
 permissions:
   contents: read
 
 concurrency:
-  group: firmware-release-${{ inputs.tag || github.ref_name }}
+  group: firmware-release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -26,7 +23,7 @@ jobs:
     permissions:
       contents: write
     env:
-      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      RELEASE_TAG: ${{ inputs.tag }}
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Check out release source

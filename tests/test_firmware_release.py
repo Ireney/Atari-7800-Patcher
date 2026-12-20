@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -17,15 +18,28 @@ def with_md5(data):
 
 
 class FirmwareReleaseTests(unittest.TestCase):
+    def test_semantic_versions_have_no_prefix_or_leading_zeroes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with patch.object(release, 'ROOT', root):
+                for version in ('1.0.0', '0.1.0', '1.2.3-beta.1', '1.2.3+build.4'):
+                    (root/'patch_atari_usb_menu.py').write_text(f'PATCH_VERSION = {version!r}\n')
+                    with self.subTest(version=version):
+                        self.assertEqual(release.patch_version(), version)
+                for version in ('v1.0.0', '1.0', '01.0.0', '1.0.0-01', '1.0.0-', '1.0.0+'):
+                    (root/'patch_atari_usb_menu.py').write_text(f'PATCH_VERSION = {version!r}\n')
+                    with self.subTest(version=version), self.assertRaises(ValueError):
+                        release.patch_version()
+
     def test_release_tag_filename_and_install_guide_share_patch_version(self):
         version = release.patch_version()
-        self.assertEqual(release.validate_tag('v' + version), version)
+        self.assertEqual(release.validate_tag(version), version)
         filename = release.image_name(version)
-        self.assertIn('_v' + version + '.img', filename)
+        self.assertIn('_' + version + '.img', filename)
         self.assertIn(filename, release.install_guide(version))
         self.assertIn(release.image_name('2.3.4-beta.1'), release.install_guide('2.3.4-beta.1'))
         with patch.object(release, 'patch_version', return_value='1.2.3'):
-            for tag in ('v1.2.4', 'v1.2.3-beta.1', '1.2.3', '../bad'):
+            for tag in ('1.2.4', '1.2.3-beta.1', 'v1.2.3', '../bad'):
                 with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, 'match PATCH_VERSION'):
                     release.validate_tag(tag)
 

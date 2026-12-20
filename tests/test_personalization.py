@@ -85,9 +85,9 @@ class PersonalizationTests(unittest.TestCase):
     def test_cli_reports_patch_version_without_firmware(self):
         result = subprocess.run([sys.executable, str(ROOT/'patch_atari_usb_menu.py'), '--version'],
                                 capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout.strip(), 'Atari 7800+ USB Menu v' + self.patcher['PATCH_VERSION'])
+        self.assertEqual(result.stdout.strip(), 'Atari 7800+ USB Menu ' + self.patcher['PATCH_VERSION'])
 
-    def test_arm_message_status_alignment_and_original_draw_preserved(self):
+    def test_arm_version_message_status_alignment_and_native_state_preserved(self):
         for name in (None, 'Alex', 'José', 'Irek Bereźniak', 'Łukasz Żółć', 'a'*63):
             for connected, status in (((), 'USB: No device'),
                                       (('/sys/bus/usb/devices/1-1',), 'USB: Device connected'),
@@ -138,12 +138,13 @@ class PersonalizationTests(unittest.TestCase):
         self.assertEqual(u.reg_read(UC_ARM_REG_PC),0x600000)
         self.assertEqual(u.reg_read(UC_ARM_REG_SP),0x70ff00)
         for reg,value in saved.items():self.assertEqual(u.reg_read(reg),value)
-        expected = [('2.0.1.7',1110,620,0x500300,0x500100,0x500200)]
-        version = 'USB Menu v' + self.patcher['PATCH_VERSION']
-        expected.append((version,1180-len(version)*10,560 if name is not None else 580,0x500300,0x500100,0x500200))
+        firmware = 'Firmware 2.0.1.7'
+        expected = [(firmware,1180-len(firmware)*10,600,0x500300,0x500100,0x500200)]
+        version = 'USB Menu ' + self.patcher['PATCH_VERSION']
+        expected.append((version,1180-len(version)*10,620,0x500300,0x500100,0x500200))
         if name is not None:
-            expected.append((name,1180-len(name)*10,580,0x500300,0x500100,0x500200))
-        expected.append((status,1180-len(status)*10,600,0x500300,0x500100,0x500200))
+            expected.append((name,1180-len(name)*10,560,0x500300,0x500100,0x500200))
+        expected.append((status,1180-len(status)*10,580,0x500300,0x500100,0x500200))
         self.assertEqual(draws, expected)
 
 

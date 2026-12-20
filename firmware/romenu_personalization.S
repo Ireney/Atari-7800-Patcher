@@ -12,20 +12,17 @@ owner_label_hook:
     str r5, [sp, #4]
     mov r6, r2
     mov r7, r3
-    ldr ip, =0x1abe8
-    blx ip
-    adr r8, personalized_message
-    ldrb r0, [r8]
-    cmp r0, #0
-    movw r9, #560
-    movweq r9, #580
+    adr r8, firmware_label
+    movw r9, #600
+    .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
     adr r8, patch_version_label
+    movw r9, #620
     .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
     adr r8, personalized_message
     ldrb r0, [r8]
     cmp r0, #0
     beq .Lusb_status
-    movw r9, #580
+    movw r9, #560
     .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
 .Lusb_status:
     adr r8, no_device
@@ -41,7 +38,7 @@ owner_label_hook:
     blx ip
     cmp r0, #0
     adreq r8, drive_detected
-    movw r9, #600
+    movw r9, #580
     .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
     add sp, sp, #8
     pop {r4-r10, pc}
@@ -72,6 +69,9 @@ personalized_message:
 .balign 4
 patch_version_label:
     .space 64
+.balign 4
+firmware_label:
+    .asciz "Firmware 2.0.1.7"
 .balign 4
 no_device:
     .asciz "USB: No device"

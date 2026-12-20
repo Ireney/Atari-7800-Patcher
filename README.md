@@ -144,13 +144,14 @@ Without a flash drive containing usable games, the console falls back to Atariâ€
 
 ### Patch version
 
-The original **No Game Detected** screen displays **USB Menu v1.1.0** above the
-firmware details, so you can identify the installed patch. Atari's firmware
-version **2.0.1.7** remains visible separately. This patch version also appears
+The original **No Game Detected** screen displays **Firmware 2.0.1.7** followed
+by **USB Menu 1.0.0** directly below it, so you can identify both the original
+firmware and the installed patch. The USB menu uses semantic versions without
+a `v` prefix. This patch version also appears
 in release download filenames, for example
-`Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img`.
+`Atari_Firmware_7800plus_2.0.1.7_USB_Menu_1.0.0.img`.
 
-![No Game Detected screen showing USB Menu v1.1.0 separately from Atari firmware 2.0.1.7](docs/images/cartridge-menu-version.png)
+![No Game Detected screen showing USB Menu 1.0.0 separately from Atari firmware 2.0.1.7](docs/images/cartridge-menu-version.png)
 
 When running the Python patcher, omit the output filename to use its default
 versioned filename. Add `--version` instead of a firmware filename to show the
