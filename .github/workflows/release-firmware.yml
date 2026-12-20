@@ -1,0 +1,129 @@
+name: Build firmware draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'New release version (for example v1.0.0)'
+        required: true
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'Ireney/Atari-7800-Patcher'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Validate release version and check for an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          tag = os.environ['RELEASE_TAG']
+          if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?', tag):
+              raise SystemExit('Use a version such as v1.0.0 or v1.0.0-beta.1')
+          PY
+          # Listing must succeed; an authentication/network error is not absence.
+          gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' > "$RUNNER_TEMP/release-tags.txt"
+          if grep -Fxq -- "$RELEASE_TAG" "$RUNNER_TEMP/release-tags.txt"; then
+            echo 'This release already exists. Choose a new version; existing releases are never overwritten.' >&2
+            exit 1
+          fi
+          # A manual run may create a new tag, but must never reuse a tag from
+          # another commit while publishing firmware built from this checkout.
+          gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" > "$RUNNER_TEMP/tag-refs.json"
+          python3 - <<'PY'
+          import json, os, subprocess
+          refs = json.load(open(os.environ['RUNNER_TEMP'] + '/tag-refs.json'))
+          ref = 'refs/tags/' + os.environ['RELEASE_TAG']
+          for item in refs:
+              if item['ref'] != ref:
+                  continue
+              obj = item['object']
+              while obj['type'] == 'tag':
+                  obj = json.loads(subprocess.check_output(
+                      ['gh', 'api', f"repos/{os.environ['GH_REPO']}/git/tags/{obj['sha']}"]))['object']
+              if obj['type'] != 'commit' or obj['sha'] != os.environ['GITHUB_SHA']:
+                  raise SystemExit('The version tag points to a different commit; choose a new version.')
+          PY
+
+      - name: Install regression-test dependencies
+        run: python3 -m pip install -r tools/release-test-requirements.txt
+
+      - name: Run regressions
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Download stock firmware from private inputs
+        env:
+          GH_TOKEN: ${{ secrets.FIRMWARE_INPUTS_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo 'Set the FIRMWARE_INPUTS_TOKEN repository secret (Contents: read on atari-firmware-inputs).' >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/firmware-input"
+          gh release download stock-2.0.1.7 \
+            --repo Ireney/atari-firmware-inputs \
+            --pattern Atari_Firmware.img \
+            --dir "$RUNNER_TEMP/firmware-input"
+
+      - name: Verify source, patch and package release
+        run: |
+          python3 tools/build_firmware_release.py \
+            "$RUNNER_TEMP/firmware-input/Atari_Firmware.img" \
+            --output-dir "$RUNNER_TEMP/firmware-release" \
+            --tag "$RELEASE_TAG" --commit "$GITHUB_SHA"
+
+      - name: Create draft release with firmware downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            --target "$GITHUB_SHA" --draft \
+            --title "Atari 7800+ USB Menu $RELEASE_TAG (firmware 2.0.1.7)" \
+            --notes-file "$RUNNER_TEMP/firmware-release/release-notes.md" \
+            "$RUNNER_TEMP/firmware-release/Atari_Firmware_7800plus_2.0.1.7_USB_Menu.img" \
+            "$RUNNER_TEMP/firmware-release/INSTALL.md" \
+            "$RUNNER_TEMP/firmware-release/build-info.json" \
+            "$RUNNER_TEMP/firmware-release/SHA256SUMS"
+          gh release view "$RELEASE_TAG" --json url,isDraft,assets > "$RUNNER_TEMP/release-result.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          result = json.loads(Path(os.environ['RUNNER_TEMP'], 'release-result.json').read_text())
+          expected = {'Atari_Firmware_7800plus_2.0.1.7_USB_Menu.img', 'INSTALL.md', 'build-info.json', 'SHA256SUMS'}
+          if not result['isDraft'] or {a['name'] for a in result['assets']} != expected:
+              raise SystemExit('Release draft or attachment verification failed; inspect the release.')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f"Draft release ready: {result['url']}\n\nFirmware built from `{os.environ['GITHUB_SHA']}`. Review and publish it manually.\n")
+          PY
+
+      - name: Remove private firmware and build output from runner
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/firmware-input" "$RUNNER_TEMP/firmware-release"

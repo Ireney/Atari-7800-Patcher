@@ -1,5 +1,8 @@
 # Developer notes
 
+See [Firmware release automation](docs/releasing.md) for private stock-image
+storage, GitHub Actions configuration, draft releases and local packaging.
+
 The standalone `patch_atari_usb_menu.py` embeds compressed firmware payloads so users only need the Python patcher and their own official firmware image.
 
 The transition renderer source is `firmware/romenu_transition.sh`. It writes text into the existing 32-bit framebuffer without changing HDMI modes or taking the display away from the emulator. It clears all virtual pages and respects framebuffer stride padding.

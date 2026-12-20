@@ -1,0 +1,4 @@
+pyelftools==0.32
+unicorn==2.1.4
+Pillow==12.0.0
+fonttools==4.61.1

@@ -2,6 +2,7 @@
 /Atari7800_Firmware_Updater/
 /Atari7800_Firmware_Updater_*.exe
 /Atari_7800+_Update_Tool_*.dmg
+/dist/
 
 # macOS metadata
 .DS_Store

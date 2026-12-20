@@ -1,0 +1,84 @@
+# Firmware release automation
+
+The public project's `Build firmware draft release` workflow downloads the
+unmodified stock image from the private
+[`Ireney/atari-firmware-inputs`](https://github.com/Ireney/atari-firmware-inputs)
+repository, runs regressions, patches the image, verifies the result and creates
+a draft release. It never publishes a release or flashes hardware.
+
+## Private input storage
+
+Keep `atari-firmware-inputs` private. Its `stock-2.0.1.7` release contains
+`Atari_Firmware.img` as a binary attachment, outside Git history. That input
+release must be published within the private repository so a read-only token
+can download it; this does not make the repository or its release public.
+
+The expected image is 96,520,664 bytes with SHA-256:
+
+```text
+d002cd2577f6f6080dac472bf73af0225601543a4644207145f76ce08670864b
+```
+
+The public project needs a repository Actions secret named
+`FIRMWARE_INPUTS_TOKEN`. Use a fine-grained personal access token selecting only
+`Ireney/atari-firmware-inputs`, with **Contents: Read-only** and the automatic
+Metadata read permission. Choose an expiration and replace the secret before
+it expires. Do not use a broad account token or commit credentials or firmware.
+The public project's default `GITHUB_TOKEN` cannot read the private repository.
+
+Only the stock download step receives `FIRMWARE_INPUTS_TOKEN`. Draft creation
+uses the public project's built-in `GITHUB_TOKEN`, with Contents write access.
+The workflow has no pull-request trigger. Keep release runs on trusted source
+revisions; anyone able to change and run a workflow with repository secrets can
+use those secrets.
+
+## Create a draft
+
+After the workflow is on the default branch, open **Actions → Build firmware
+draft release → Run workflow**. Select the trusted source branch and enter a
+new version such as `v1.0.0`. Manual runs create that version tag at the exact
+source commit when the draft is created. If the tag already exists, it must
+resolve to that same commit.
+
+Alternatively, push a version tag at the intended source commit:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The workflow accepts `vMAJOR.MINOR.PATCH` and optional prerelease suffixes such as
+`v1.0.0-beta.1`. An existing draft or published release with that version causes
+the run to stop rather than replacing its firmware. If a previous upload failed
+partway through, inspect the existing draft and rerun with a new version, or
+remove the incomplete draft yourself before retrying. Check which commit its
+tag points to before retrying.
+
+The draft attaches the full firmware image, `INSTALL.md`, `build-info.json`,
+and `SHA256SUMS`. The run summary links to the draft. Build information records
+the stock image, patcher and output hashes and source commit. Firmware has no
+personalized message. Only the OEM partition and package checksums may change.
+Input and output firmware files are removed from the runner at the end of the
+job; the stock input is never uploaded as a public artifact.
+
+Review the release notes, attachments and source revision, then publish the
+draft from GitHub's Releases page when ready. Draft downloads are visible only
+to users with the necessary repository access until publication.
+
+## Local packaging and checks
+
+Regression dependencies are separate from the standalone patcher's requirements:
+
+```sh
+python3 -m pip install -r tools/release-test-requirements.txt
+python3 -m unittest discover -s tests -v
+python3 tools/build_firmware_release.py /path/to/Atari_Firmware.img \
+  --output-dir dist/v1.0.0 --tag v1.0.0 --commit "$(git rev-parse HEAD)"
+cd dist/v1.0.0
+shasum -a 256 -c SHA256SUMS
+```
+
+The output directory must not already exist. This prevents stale files from
+being included. The script uses the committed standalone payload directly;
+it does not regenerate menu code, icons or personalization at release time.
+Update those payloads with the existing builders before releasing code changes.
