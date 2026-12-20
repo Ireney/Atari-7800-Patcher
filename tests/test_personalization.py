@@ -77,9 +77,15 @@ class PersonalizationTests(unittest.TestCase):
 
     def test_payload_rebuild(self):
         from build_personalization import build
-        payload, offset = build()
+        payload, offset, version_offset = build()
         self.assertEqual(payload, zlib.decompress(base64.b64decode(self.patcher['PERSONALIZATION'])))
         self.assertEqual(offset, self.patcher['PERSONALIZATION_MESSAGE_OFFSET'])
+        self.assertEqual(version_offset, self.patcher['PERSONALIZATION_VERSION_OFFSET'])
+
+    def test_cli_reports_patch_version_without_firmware(self):
+        result = subprocess.run([sys.executable, str(ROOT/'patch_atari_usb_menu.py'), '--version'],
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.strip(), 'Atari 7800+ USB Menu v' + self.patcher['PATCH_VERSION'])
 
     def test_arm_message_status_alignment_and_original_draw_preserved(self):
         for name in (None, 'Alex', 'José', 'Irek Bereźniak', 'Łukasz Żółć', 'a'*63):
@@ -93,10 +99,7 @@ class PersonalizationTests(unittest.TestCase):
         u = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         for address, size in ((0x10000,0x200000),(0x500000,0x1000),(0x600000,0x1000),(0x700000,0x10000)):
             u.mem_map(address,size)
-        payload = bytearray(zlib.decompress(base64.b64decode(self.patcher['PERSONALIZATION'])))
-        offset = self.patcher['PERSONALIZATION_MESSAGE_OFFSET']
-        encoded = name.encode() if name is not None else b""
-        payload[offset:offset+64] = encoded+bytes(64-len(encoded))
+        payload = self.patcher['personalization_payload'](name)
         u.mem_write(0x1cb98, bytes(payload))
         u.mem_write(0x500000,b'2.0.1.7\0')
         u.mem_write(0x500100,b'\xff\xff\xff\xff')
@@ -136,6 +139,8 @@ class PersonalizationTests(unittest.TestCase):
         self.assertEqual(u.reg_read(UC_ARM_REG_SP),0x70ff00)
         for reg,value in saved.items():self.assertEqual(u.reg_read(reg),value)
         expected = [('2.0.1.7',1110,620,0x500300,0x500100,0x500200)]
+        version = 'USB Menu v' + self.patcher['PATCH_VERSION']
+        expected.append((version,1180-len(version)*10,560 if name is not None else 580,0x500300,0x500100,0x500200))
         if name is not None:
             expected.append((name,1180-len(name)*10,580,0x500300,0x500100,0x500200))
         expected.append((status,1180-len(status)*10,600,0x500300,0x500100,0x500200))

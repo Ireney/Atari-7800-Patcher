@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location(
     'firmware_release', Path(__file__).resolve().parents[1] / 'tools/build_firmware_release.py')
@@ -16,6 +17,18 @@ def with_md5(data):
 
 
 class FirmwareReleaseTests(unittest.TestCase):
+    def test_release_tag_filename_and_install_guide_share_patch_version(self):
+        version = release.patch_version()
+        self.assertEqual(release.validate_tag('v' + version), version)
+        filename = release.image_name(version)
+        self.assertIn('_v' + version + '.img', filename)
+        self.assertIn(filename, release.install_guide(version))
+        self.assertIn(release.image_name('2.3.4-beta.1'), release.install_guide('2.3.4-beta.1'))
+        with patch.object(release, 'patch_version', return_value='1.2.3'):
+            for tag in ('v1.2.4', 'v1.2.3-beta.1', '1.2.3', '../bad'):
+                with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, 'match PATCH_VERSION'):
+                    release.validate_tag(tag)
+
     def setUp(self):
         # Keep the fixtures small; real firmware is exercised separately by the
         # release build, and must not be committed as a test fixture.

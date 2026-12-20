@@ -22,15 +22,19 @@ def build():
             data = elf.get_section_by_name('.text').data()
             offset = next(symbol['st_value'] for symbol in elf.get_section_by_name('.symtab').iter_symbols()
                           if symbol.name == 'personalized_message')
-    if len(data) > 0xcec0 - 0xcb98 or data[offset:offset+64] != bytes(64):
+            version_offset = next(symbol['st_value'] for symbol in elf.get_section_by_name('.symtab').iter_symbols()
+                                  if symbol.name == 'patch_version_label')
+    if (len(data) > 0xcec0 - 0xcb98 or data[offset:offset+64] != bytes(64)
+            or data[version_offset:version_offset+64] != bytes(64)):
         raise ValueError('Personalization payload exceeds the supported code cave')
-    return data, offset
+    return data, offset, version_offset
 
 
 def main():
-    data, offset = build()
+    data, offset, version_offset = build()
     values = {'PERSONALIZATION': repr(base64.b64encode(zlib.compress(data, 9)).decode()),
-              'PERSONALIZATION_MESSAGE_OFFSET': repr(offset)}
+              'PERSONALIZATION_MESSAGE_OFFSET': repr(offset),
+              'PERSONALIZATION_VERSION_OFFSET': repr(version_offset)}
     path = ROOT / 'patch_atari_usb_menu.py'
     lines = path.read_text().splitlines(keepends=True)
     for name, value in values.items():

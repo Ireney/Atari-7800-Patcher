@@ -142,6 +142,26 @@ Choose **Play cartridge** from the main menu to play an inserted cartridge.
 
 Without a flash drive containing usable games, the console falls back to Atari’s original cartridge menu. An inserted cartridge plays through that menu; without a cartridge, Atari’s “no game detected” screen appears.
 
+### Patch version
+
+The original **No Game Detected** screen displays **USB Menu v1.1.0** above the
+firmware details, so you can identify the installed patch. Atari's firmware
+version **2.0.1.7** remains visible separately. This patch version also appears
+in release download filenames, for example
+`Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img`.
+
+![No Game Detected screen showing USB Menu v1.1.0 separately from Atari firmware 2.0.1.7](docs/images/cartridge-menu-version.png)
+
+When running the Python patcher, omit the output filename to use its default
+versioned filename. Add `--version` instead of a firmware filename to show the
+patcher's version without creating an image:
+
+```sh
+python3 patch_atari_usb_menu.py --version
+```
+
+On Windows, use `py -3` in place of `python3`.
+
 ### Personalization and USB status
 
 Add **`--message "Your message"`** when running the patcher to show a personalized message above the firmware version and console model on the original cartridge screen.

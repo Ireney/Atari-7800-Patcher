@@ -273,7 +273,7 @@ Add the final `export PATH` line to your shell configuration to make the tool av
 
 ## Cartridge personalization
 
-The patcher always applies the ARM hook in `firmware/romenu_personalization.S` to the supported original `dmenu2.bin`. It retains the existing version draw and adds USB status. `--message` optionally adds a right-aligned message; an empty message slot skips that draw without affecting USB status. The standalone patcher embeds the assembled payload; end users do not need a compiler or Python packages.
+The patcher always applies the ARM hook in `firmware/romenu_personalization.S` to the supported original `dmenu2.bin`. It retains the existing Atari version draw and adds the USB menu patch version above USB status at y=600. The version uses y=580 without a message, or y=560 when a message is present. `--message` optionally adds a right-aligned message at y=580; an empty message slot skips that draw without affecting the version or USB status. The standalone patcher embeds the assembled payload; end users do not need a compiler or Python packages. `PATCH_VERSION` in the standalone patcher is the single version source. Both message and patch-version labels have separate 64-byte slots, filled when the original menu is patched. The version and every other new label use the native font and shared right-alignment helper.
 
 Rebuild the embedded hook after editing its source:
 
@@ -283,6 +283,16 @@ python3 -m unittest discover -s tests -v
 ```
 
 The builder requires clang with ARM object generation and `pyelftools`; the font tests also use `fonttools`. The patcher validates the original executable and font hashes before editing them. Its standard-library font code builds missing supported Latin accents as composite glyphs from the supplied firmware's own letters and accent marks, including stroked L/l. It preserves existing glyphs and metrics, updates Unicode mappings, and recalculates TrueType checksums. No font file is bundled with the patcher. Messages use a zero-terminated 64-byte UTF-8 slot and are normalized to NFC before validation.
+
+Render the installed version from a patched OEM partition made without a message:
+
+```sh
+python3 tools/render_cartridge_screenshots.py --oem patched-oem.img --version-preview
+```
+
+This captures `docs/images/cartridge-menu-version.png` from the compiled ARM
+no-cartridge draw function and the firmware's actual font, without changing any
+text. The ordinary screenshot command still renders the personalized examples.
 
 ## High-score manager
 

@@ -34,17 +34,28 @@ use those secrets.
 
 ## Create a draft
 
+`PATCH_VERSION` in `patch_atari_usb_menu.py` is the single source for the patch
+version, independent of stock Atari firmware `2.0.1.7`. Update it before each
+release using semantic versions: bug fixes increment the patch number; new
+backwards-compatible features increment the minor number; incompatible changes
+increment the major number. Prereleases such as `1.2.0-beta.1` are supported.
+The on-console label, patcher `--version`, default output filename, release
+filename and build information all use this value. A version bump does not
+require recompiling the screen hook: the patcher fills its reserved label slot.
+
 After the workflow is on the default branch, open **Actions → Build firmware
 draft release → Run workflow**. Select the trusted source branch and enter a
-new version such as `v1.0.0`. Manual runs target the exact source commit. If the
+version matching the selected source's `PATCH_VERSION`, such as `v1.1.0`.
+A mismatched tag stops the workflow before tests, private downloads or release
+creation. Manual runs target the exact source commit. If the
 version tag does not exist, GitHub creates it when the draft is published. If
 the tag already exists, it must resolve to that same commit.
 
 Alternatively, push a version tag at the intended source commit:
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 The workflow accepts `vMAJOR.MINOR.PATCH` and optional prerelease suffixes such as
@@ -54,7 +65,8 @@ partway through, inspect the existing draft and rerun with a new version, or
 remove the incomplete draft yourself before retrying. Check which commit its
 tag points to before retrying.
 
-The draft attaches the full firmware image, `INSTALL.md`, `build-info.json`,
+The draft attaches the full firmware image (for example,
+`Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v1.1.0.img`), `INSTALL.md`, `build-info.json`,
 and `SHA256SUMS`. The run summary links to the draft. Build information records
 the stock image, patcher and output hashes and source commit. Firmware has no
 personalized message. Only the OEM partition and package checksums may change.
@@ -73,8 +85,8 @@ Regression dependencies are separate from the standalone patcher's requirements:
 python3 -m pip install -r tools/release-test-requirements.txt
 python3 -m unittest discover -s tests -v
 python3 tools/build_firmware_release.py /path/to/Atari_Firmware.img \
-  --output-dir dist/v1.0.0 --tag v1.0.0 --commit "$(git rev-parse HEAD)"
-cd dist/v1.0.0
+  --output-dir dist/v1.1.0 --tag v1.1.0 --commit "$(git rev-parse HEAD)"
+cd dist/v1.1.0
 shasum -a 256 -c SHA256SUMS
 ```
 

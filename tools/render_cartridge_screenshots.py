@@ -56,13 +56,13 @@ def cartridge_frame(binary, font_bytes, connected=(), owner='Alex'):
         elif address==0x11e64:
             result=0 if string(r0) in connected else 0xffffffff
         elif address==0x11f18:
-            value=owner if emu.reg_read(UC_ARM_REG_R9)==580 else string(r1)
+            value=owner if owner is not None and emu.reg_read(UC_ARM_REG_R9)==580 else string(r1)
             face=fonts[r0]
             width=round(face.getlength(value));height=sum(face.getmetrics())
             emu.mem_write(r2,struct.pack('<I',width));emu.mem_write(r3,struct.pack('<I',height))
         elif address==0x1abe8:
             sp=emu.reg_read(UC_ARM_REG_SP);pointer,surface=struct.unpack('<II',emu.mem_read(sp,8))
-            value=owner if r1==580 else string(pointer)
+            value=owner if owner is not None and r1==580 else string(pointer)
             color=tuple(bytes(emu.mem_read(r3,3)))
             drawing.text((r0,r1),value,font=fonts[r2],fill=color,anchor='lt')
             labels.append(value)
@@ -73,7 +73,8 @@ def cartridge_frame(binary, font_bytes, connected=(), owner='Alex'):
     u.emu_start(0x1a54c,0x600004,count=100000)
     assert u.reg_read(UC_ARM_REG_PC)==0x600000,'Cartridge draw did not return'
     assert 'No Game Detected' in labels
-    assert owner in labels,'Expected personalized cartridge firmware'
+    if owner is not None:
+        assert owner in labels,'Expected personalized cartridge firmware'
     return image,labels
 
 
@@ -125,13 +126,20 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--oem',required=True,type=Path)
     parser.add_argument('--owner',default='Alex',help='Name shown in the documentation images')
+    parser.add_argument('--version-preview',action='store_true',
+                        help='Render only the installed firmware version screen, without replacing a message')
     args=parser.parse_args()
     p=load_patcher();fs=p['Ext2'](bytearray(args.oem.read_bytes()))
     font=fs.read(fs.lookup('/vendor/bin/default.ttf'))
     stock=fs.read(fs.lookup('/vendor/bin/dmenu2.bin'))
+    target=ROOT/'docs/images';target.mkdir(exist_ok=True)
+    if args.version_preview:
+        image,labels=cartridge_frame(stock,font,owner=None)
+        assert 'USB Menu v'+p['PATCH_VERSION'] in labels,'Expected current patch-version label'
+        path=target/'cartridge-menu-version.png';image.save(path);print(path)
+        return
     menu=fs.read(fs.lookup('/vendor/bin/dmenu.bin')).decode()
     bitmap_font=fs.read(fs.lookup('/vendor/bin/romenu_font.txt'))
-    target=ROOT/'docs/images';target.mkdir(exist_ok=True)
     states=[('no-usb',()),('usb-connected',('/sys/bus/usb/devices/1-1',)),
             ('usb-drive',('/sys/bus/usb/devices/1-1','/sys/block/sda'))]
     for state,connected in states:

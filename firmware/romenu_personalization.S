@@ -17,6 +17,13 @@ owner_label_hook:
     adr r8, personalized_message
     ldrb r0, [r8]
     cmp r0, #0
+    movw r9, #560
+    movweq r9, #580
+    adr r8, patch_version_label
+    .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
+    adr r8, personalized_message
+    ldrb r0, [r8]
+    cmp r0, #0
     beq .Lusb_status
     movw r9, #580
     .word 0xeb000000 | ((.Ldraw_label - . - 8) / 4)
@@ -61,6 +68,9 @@ owner_label_hook:
     pop {r4, pc}
 .balign 4
 personalized_message:
+    .space 64
+.balign 4
+patch_version_label:
     .space 64
 .balign 4
 no_device:

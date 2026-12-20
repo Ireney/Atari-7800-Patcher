@@ -2,6 +2,7 @@
 """Build downloadable firmware from the supported, owner-supplied stock image."""
 
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -14,7 +15,40 @@ SOURCE_SIZE = 96520664
 SOURCE_SHA256 = 'd002cd2577f6f6080dac472bf73af0225601543a4644207145f76ce08670864b'
 OEM_START = 201140
 OEM_SIZE = 33554432
-IMAGE_NAME = 'Atari_Firmware_7800plus_2.0.1.7_USB_Menu.img'
+VERSION_PATTERN = r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?'
+
+
+def patch_version():
+    # Read the standalone patcher's constant without executing its CLI or
+    # requiring users to download a separate version/configuration file.
+    tree = ast.parse((ROOT / 'patch_atari_usb_menu.py').read_text())
+    versions = [ast.literal_eval(node.value) for node in tree.body
+                if isinstance(node, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == 'PATCH_VERSION'
+                        for target in node.targets)]
+    if (len(versions) != 1 or not isinstance(versions[0], str)
+            or not re.fullmatch(VERSION_PATTERN, versions[0])
+            or len('USB Menu v' + versions[0]) > 63):
+        raise ValueError('The standalone patcher must define one valid PATCH_VERSION.')
+    return versions[0]
+
+
+def image_name(version):
+    return f'Atari_Firmware_7800plus_2.0.1.7_USB_Menu_v{version}.img'
+
+
+def validate_tag(tag):
+    version = patch_version()
+    if tag != 'v' + version:
+        raise ValueError(f'Release tag must be v{version} to match PATCH_VERSION in the patcher.')
+    return version
+
+
+def install_guide(version):
+    # Refresh the example filename in the source guide for each release.
+    guide = re.sub(r'Atari_Firmware_7800plus_2\.0\.1\.7_USB_Menu_v' + VERSION_PATTERN + r'\.img',
+                   image_name(version), (ROOT / 'docs/install-prebuilt.md').read_text())
+    return re.sub(r'USB Menu v' + VERSION_PATTERN, 'USB Menu v' + version, guide)
 
 
 def verify_source(source):
@@ -44,8 +78,10 @@ def main():
     parser.add_argument('--tag', required=True)
     parser.add_argument('--commit', required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?', args.tag):
-        parser.error('Invalid release version; use v1.0.0 or v1.0.0-beta.1.')
+    try:
+        version = validate_tag(args.tag)
+    except ValueError as error:
+        parser.error(str(error))
     if not re.fullmatch(r'[0-9a-f]{40}', args.commit):
         parser.error('Commit must be a full Git SHA-1 revision.')
     source = args.source.read_bytes()
@@ -53,29 +89,31 @@ def main():
     # Refuse reused output folders so stale or personalized files cannot leak
     # into a release. Firmware is always built without --message.
     args.output_dir.mkdir(parents=True, exist_ok=False)
-    image = args.output_dir / IMAGE_NAME
+    filename = image_name(version)
+    image = args.output_dir / filename
     subprocess.run([sys.executable, str(ROOT / 'patch_atari_usb_menu.py'),
                     str(args.source), str(image)], check=True)
     verify_output(source, image.read_bytes())
-    (args.output_dir / 'INSTALL.md').write_bytes((ROOT / 'docs/install-prebuilt.md').read_bytes())
+    (args.output_dir / 'INSTALL.md').write_text(install_guide(version), encoding='utf-8')
     info = {
         'release': args.tag,
+        'patch_version': version,
         'source_commit': args.commit,
         'console': 'Atari 7800+',
         'base_firmware': '2.0.1.7',
         'personalized_message': None,
         'stock_sha256': SOURCE_SHA256,
         'patcher_sha256': hashlib.sha256((ROOT / 'patch_atari_usb_menu.py').read_bytes()).hexdigest(),
-        'image': IMAGE_NAME,
+        'image': filename,
         'image_sha256': hashlib.sha256(image.read_bytes()).hexdigest(),
     }
     (args.output_dir / 'build-info.json').write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
     sums = ''.join(f'{hashlib.sha256((args.output_dir / name).read_bytes()).hexdigest()}  {name}\n'
-                   for name in (IMAGE_NAME, 'INSTALL.md', 'build-info.json'))
+                   for name in (filename, 'INSTALL.md', 'build-info.json'))
     (args.output_dir / 'SHA256SUMS').write_text(sums, encoding='ascii')
-    notes = f'''Download **{IMAGE_NAME}** below for the Atari 7800+ USB menu. The firmware is already patched; you do not need to run the Python patcher.
+    notes = f'''Download **{filename}** below for the Atari 7800+ USB menu. The firmware is already patched; you do not need to run the Python patcher.
 
-Based on standard Atari 7800+ firmware **2.0.1.7**, built from commit `{args.commit}`. This image has no personalized message; USB status is included.
+USB Menu patch **v{version}**, based on standard Atari 7800+ firmware **2.0.1.7**, built from commit `{args.commit}`. The original No Game Detected screen displays **USB Menu v{version}** separately from Atari's firmware version. This image has no personalized message; USB status is included.
 
 Includes the native USB game browser, Recently played, game artwork and metadata, original cartridge launching, cartridge backup, high-score backup/restore and the Select + Reset return shortcut.
 

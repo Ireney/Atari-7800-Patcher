@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'New release version (for example v1.0.0)'
+        description: 'Release tag matching PATCH_VERSION in the selected source (for example v1.1.0)'
         required: true
         type: string
   push:
@@ -44,10 +44,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import os, re
-          tag = os.environ['RELEASE_TAG']
-          if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?', tag):
-              raise SystemExit('Use a version such as v1.0.0 or v1.0.0-beta.1')
+          import os
+          from tools.build_firmware_release import validate_tag
+          validate_tag(os.environ['RELEASE_TAG'])
           PY
           # Listing must succeed; an authentication/network error is not absence.
           gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' > "$RUNNER_TEMP/release-tags.txt"
@@ -104,11 +103,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          image_name=$(python3 -c 'import json, os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/firmware-release/build-info.json"))["image"])')
           gh release create "$RELEASE_TAG" \
             --target "$GITHUB_SHA" --draft \
             --title "Atari 7800+ USB Menu $RELEASE_TAG (firmware 2.0.1.7)" \
             --notes-file "$RUNNER_TEMP/firmware-release/release-notes.md" \
-            "$RUNNER_TEMP/firmware-release/Atari_Firmware_7800plus_2.0.1.7_USB_Menu.img" \
+            "$RUNNER_TEMP/firmware-release/$image_name" \
             "$RUNNER_TEMP/firmware-release/INSTALL.md" \
             "$RUNNER_TEMP/firmware-release/build-info.json" \
             "$RUNNER_TEMP/firmware-release/SHA256SUMS"
@@ -117,7 +117,8 @@ jobs:
           import json, os
           from pathlib import Path
           result = json.loads(Path(os.environ['RUNNER_TEMP'], 'release-result.json').read_text())
-          expected = {'Atari_Firmware_7800plus_2.0.1.7_USB_Menu.img', 'INSTALL.md', 'build-info.json', 'SHA256SUMS'}
+          info = json.loads(Path(os.environ['RUNNER_TEMP'], 'firmware-release/build-info.json').read_text())
+          expected = {info['image'], 'INSTALL.md', 'build-info.json', 'SHA256SUMS'}
           if not result['isDraft'] or {a['name'] for a in result['assets']} != expected:
               raise SystemExit('Release draft or attachment verification failed; inspect the release.')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
