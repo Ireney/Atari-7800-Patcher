@@ -36,9 +36,9 @@ use those secrets.
 
 After the workflow is on the default branch, open **Actions → Build firmware
 draft release → Run workflow**. Select the trusted source branch and enter a
-new version such as `v1.0.0`. Manual runs create that version tag at the exact
-source commit when the draft is created. If the tag already exists, it must
-resolve to that same commit.
+new version such as `v1.0.0`. Manual runs target the exact source commit. If the
+version tag does not exist, GitHub creates it when the draft is published. If
+the tag already exists, it must resolve to that same commit.
 
 Alternatively, push a version tag at the intended source commit:
 
