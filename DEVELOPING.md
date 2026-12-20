@@ -238,6 +238,18 @@ for the native Back entry. These output overrides leave the metadata-only exampl
 and all other documentation screenshots unchanged. Inspect the resulting header,
 footer, row alignment, icon colors, and submenu content before committing PNGs.
 
+Use the same artwork folder for the Recently played screenshot:
+
+```sh
+python3 tools/render_menu_panel_screenshots.py --firmware Atari7800_Firmware_Updater/Atari_Firmware.img \
+  --game-assets '/Volumes/Lexar/Atari 7800/Ballblazer (1987) (Atari-Lucasfilm).a78.assets' \
+  --recent-preview-output docs/images/recent-games.png
+```
+
+This enters Recently played through the compiled menu hooks and waits for the
+rich-detail transition to finish. It changes only the requested output. Without
+supplied artwork, the bundled fixture shows metadata only.
+
 ## Building rkdeveloptool on Mac
 
 Install Apple's Command Line Tools (`xcode-select --install`) and [Homebrew](https://brew.sh/), then build [Rockchip's tool](https://github.com/rockchip-linux/rkdeveloptool):

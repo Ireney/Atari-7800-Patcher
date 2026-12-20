@@ -116,6 +116,7 @@ def main():
     inputs.add_argument('--oem', type=Path)
     inputs.add_argument('--firmware', type=Path)
     parser.add_argument('--main-preview-output',type=Path,help='Save only the USB-drive-selected main menu at this path')
+    parser.add_argument('--recent-preview-output',type=Path,help='Save only the Recently played game preview at this path')
     parser.add_argument('--game-assets',type=Path,help='Optional companion folder for the game detail preview')
     parser.add_argument('--game-preview-output',type=Path,help='Save only the supplied game preview at this path')
     parser.add_argument('--game-preview-back',action='store_true',help='Preview Back selected inside the game directory')
@@ -123,8 +124,8 @@ def main():
     parser.add_argument('--game-preview-elapsed-ms',type=int,default=0,help='Additional idle time after rich details load, to preview scrolling')
     args = parser.parse_args()
     if args.game_preview_elapsed_ms<0:parser.error('--game-preview-elapsed-ms must be nonnegative')
-    if args.game_preview_output and not args.game_assets:
-        parser.error('--game-preview-output requires --game-assets')
+    if (args.game_preview_output or args.recent_preview_output) and not args.game_assets:
+        parser.error('Game and recent preview outputs require --game-assets')
     patcher = load_patcher()
     if args.oem:
         fs = patcher['Ext2'](bytearray(args.oem.read_bytes()))
@@ -161,6 +162,7 @@ def main():
             (1,'Back','<<',-1,''),
             (3,'Ballblazer (USA)','7800',0,'/media/usb0/Atari 7800/Ballblazer (USA).a78')],1,None))
         for key,current,entries,selected,folder_art in scenarios:
+            if args.recent_preview_output:continue
             if args.main_preview_output and key!='usb':continue
             if args.game_preview_output and key!='game-details':continue
             if key=='game-details' and args.game_preview_back:selected=0
@@ -216,13 +218,15 @@ def main():
             if args.game_preview_output:return
         # Enter through the compiled hooks, preserving native catalog indices.
         for key,selected,empty in (('recent-games',1,False),('recent-back',0,False),('recent-empty',1,True)):
+            if args.recent_preview_output and key!='recent-games':continue
             machine=MenuMachine(binary,dict(report['exports'],draw=0x22cb0))
             machine.fonts=fonts
-            path='/media/usb0/Atari 7800/Ballblazer (USA).a78'
+            source=args.game_assets or ROOT/'examples/game-details/Ballblazer (USA).a78.assets'
+            filename=source.name[:-7] if source.name.endswith('.assets') else 'Ballblazer (USA).a78'
+            path='/media/usb0/Atari 7800/'+filename
             if not empty:
                 machine.game_record(0,path,'7800')
-                machine.files['/tmp/romenu-recent.tsv']=f'7800\tBallblazer (USA)\t{path}\n'.encode()
-                source=ROOT/'examples/game-details/Ballblazer (USA).a78.assets'
+                machine.files['/tmp/romenu-recent.tsv']=f'7800\t{Path(filename).stem}\t{path}\n'.encode()
                 machine.files[path+'.assets/metadata.ini']=(source/'metadata.ini').read_bytes()
                 for asset in source.iterdir():
                     if asset.name.startswith('.') or asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
@@ -235,8 +239,9 @@ def main():
             machine.write(0x44b98,selected)
             machine.call('menu_draw',[]);machine.ticks+=1000;machine.call('menu_draw',[])
             machine.ticks+=500;machine.ops.clear();machine.call('menu_draw',[])
-            out=ROOT/'docs/images'/f'{key}.png'
+            out=args.recent_preview_output or ROOT/'docs/images'/f'{key}.png'
             render_frame(machine,fonts).convert('RGB').save(out);print(out)
+            if args.recent_preview_output:return
         score_scenarios = [
             ('high-scores-systems', [], 1, None),
             ('high-scores-2600', [1], 2, None),
