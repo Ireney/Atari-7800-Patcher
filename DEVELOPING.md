@@ -34,8 +34,19 @@ The generator uses the embedded menu font and runs `firmware/romenu_transition.s
 Generate the main-menu and right-panel screenshots with the native ARM renderer:
 
 ```sh
-python3 tools/render_menu_panel_screenshots.py --oem panel-enabled-oem.img
+python3 tools/render_menu_panel_screenshots.py --firmware Atari7800_Firmware_Updater/Atari_Firmware.img
 ```
+
+Alternatively, pass `--oem panel-enabled-oem.img` to read the font from an OEM
+partition. The tool compiles the current extension from source against the saved
+`PANEL_BASE`; it does not render an older extension installed in that OEM image.
+The fixture game metadata comes from `examples/game-details/`. Root selections
+are resolved by entry name so menu reordering does not silently render a different
+screen. Custom companion folders skip macOS `._` resource-fork files.
+
+`tools/render_main_menu_preview.py` delegates to this same ARM renderer. Use
+`--output /tmp/main-menu.png` to preview only the main menu without overwriting the
+other documentation images.
 
 This executes the menu’s actual ARM `draw()` function and extension through Unicorn, substituting host filesystem and SDL calls. Pillow draws the resulting rectangles, text, and textures using the owner-supplied firmware font.
 
@@ -44,6 +55,10 @@ Generate the original cartridge screen and backup-process screenshots from a cus
 ```sh
 python3 tools/render_cartridge_screenshots.py --oem panel-enabled-oem.img --owner Alex
 ```
+
+The OEM fixture must retain the cartridge-backup launcher function as well as
+personalization. A stock-source patch without that optional backup integration
+cannot generate the backup-process images. Keep these fixtures private.
 
 The cartridge screenshot tool runs the original no-cartridge screen for each USB status. It captures the backup screen function’s reading, saved, and missing-cartridge states using a reader fixture, without accessing a cartridge. Output goes to `docs/images/`.
 
@@ -80,6 +95,7 @@ Menu symbols use flat SVG artwork and white RGBA PNG masks in `examples/menu-ico
 
 ```sh
 python3 tools/build_menu_icons.py
+python3 tools/build_inline_icons.py
 python3 tools/add_menu_panel.py
 ```
 
@@ -182,9 +198,9 @@ Native header, footer, and menu-row text use measured vertical centering; the ho
 screenshot renderer centers visible glyphs and mirrors alpha compositing and
 vertical clipping.
 
-Controller row icons fit a 42×38 box centered within the 42-pixel row. Original
+Controller row icons fit a 38×38 box centered within the 42-pixel row. Original
 procedural masks show a top-down, square one-button joystick for 2600 and a
-top-down two-button gamepad for 7800. The 20×20 logical mask grid preserves their proportions independently
+top-down two-button gamepad for 7800. The 128×128 antialiased masks preserve their proportions independently
 of the backing SDL surface. Each controller and tint has its own cache; unknown
 tags retain text. These masks are used only for list rows: folder panels and
 other menu displays keep their existing console artwork. Menu
@@ -204,6 +220,23 @@ python3 tools/render_menu_panel_screenshots.py --oem existing-oem.img \
   --game-assets '/Volumes/Lexar/Atari 7800/Ballblazer (1987) (Atari-Lucasfilm).a78.assets' \
   --game-preview-output /tmp/game-details-background.png
 ```
+
+To refresh the artwork examples, use an owner-supplied companion folder containing
+`metadata.ini`, `cover`, `logo`, `screenshot`, and `background` images. The source
+art is not bundled. Run the same command for each output below:
+
+```sh
+python3 tools/render_menu_panel_screenshots.py --firmware Atari7800_Firmware_Updater/Atari_Firmware.img \
+  --game-assets '/Volumes/Lexar/Atari 7800/Ballblazer (1987) (Atari-Lucasfilm).a78.assets' \
+  --game-preview-output docs/images/game-details-artwork.png
+```
+
+Use `--game-preview-output docs/images/game-cover-preview.png
+--game-preview-cover-only` for the initial cover, and
+`--game-preview-output docs/images/game-browser-back.png --game-preview-back`
+for the native Back entry. These output overrides leave the metadata-only example
+and all other documentation screenshots unchanged. Inspect the resulting header,
+footer, row alignment, icon colors, and submenu content before committing PNGs.
 
 ## Building rkdeveloptool on Mac
 
@@ -250,6 +283,7 @@ Rebuild icons and embedded firmware payloads:
 
 ```sh
 python3 tools/build_menu_icons.py
+python3 tools/build_inline_icons.py
 python3 tools/add_menu_panel.py
 python3 -m unittest discover -s tests -v
 ```
@@ -262,7 +296,7 @@ python3 tools/render_menu_panel_screenshots.py --firmware Atari_Firmware.img
 
 The screenshot tool exercises submenu navigation and the ARM drawing routines, with fixture save counts and result messages. Shell tests cover console-specific round trips, corruption and unsafe paths, recovery backups, failed-write rollback, and interrupted-restore recovery. ARM tests cover console and drive selection, metadata icons, missing backups, confirmation defaults, and action dispatch.
 
-The native menu filters repeated Fire/Back activation events until a 300 ms quiet interval, including across submenu transitions. Root entries are stably partitioned so menu actions precede directories while preserving selection.
+The native menu filters repeated Fire/Back activation events until a 300 ms quiet interval, including across submenu transitions. Root entries are stably ordered as Recently played, connected USB drives, Play cartridge, High scores, then remaining actions (including cartridge backup), preserving the selected entry and native drive order.
 
 `romenu_highscores_view.awk` reads bounded decimal byte streams from `od` and emits paged `V` records. `romenu_score_view_menu.c` displays these records without writing saves. View requests use the same launcher boundary as backup requests; resume mode 3 reopens the game list. High Score Cart decoding uses packed initials and known per-game numeric encodings; 7800basic EEPROM score records use BCD. Unsupported layouts remain explicit. See [score format configuration](docs/high-score-formats.md) for mappings and format references.
 

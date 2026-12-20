@@ -9,12 +9,19 @@ The bundled files in `examples/menu-icons/` include:
 - `high_scores.svg` and `high_scores.png`: open the high-score manager.
 - `high_scores_restore.svg` and `high_scores_restore.png`: restore saved scores from USB.
 - `usb.svg` and `usb.png`: browse games on a USB drive.
+- `recent.svg` and `recent.png`: open Recently played.
+- `folder.svg` and `folder.png`: identify a folder.
+- `back.svg` and `back.png`: return to the previous menu.
 
 SVG files use `currentColor` and have a red preview color. PNG files are 256 × 256 RGBA images with white RGB values and transparent cutouts. Intermediate alpha values smooth the edges; there are no shaded or multicolored regions.
 
 List rows use a shared 38 × 38 area, centered vertically within each row. Native
-Back entries and high-score return/cancel actions share the same arrow. DIR
-entries use a folder; SCORE/SCORES and score-view entries use the trophy.
+Back entries and high-score return/cancel actions share the same arrow. USB
+drive entries use the USB key; folders within a drive use the folder. Saved-score
+tables and score-view actions use the trophy. Recently played uses the clock.
+Game rows and high-score system choices use a 2600 joystick or 7800 gamepad.
+Saved high-score backup sets use the backup symbol. Text tags are fallbacks when
+a row icon cannot be drawn, and unknown tags retain their text.
 Cartridge, backup and restore actions share the Fuji-labelled case, with down/up
 arrows distinguishing backup and restore. Small row symbols are built in; INI
 paths configure the larger panel artwork.

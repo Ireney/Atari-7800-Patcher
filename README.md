@@ -57,6 +57,7 @@ Follow [Install the USB menu on macOS](docs/install-macos.md) for extraction, pa
 - **[Cartridge backup](#cartridge-backup):** save an inserted cartridge to USB when the backup option is available in your firmware.
 - **[Controller navigation](#controllers-and-menu-controls):** use original joysticks, original paddles, or the CX78+ controller.
 - **[Return shortcut](#return-to-the-menu):** leave a USB game with Select + Reset.
+- **[Game details](#game-details-and-display-titles):** add display titles, descriptions, ratings, logos, screenshots, and backgrounds.
 - **[Box art](#box-art):** display your own JPG or PNG artwork beside your games.
 - **[Folder icons](#folder-icons):** show a matching-name image for each game folder.
 - **[Menu details and icons](#menu-details-and-icons):** see drive names, game counts, action hints, and configurable menu icons.
@@ -70,17 +71,27 @@ With a flash drive containing supported ROMs connected, the console opens the US
 
 **Main menu**
 
-![Main menu showing the cartridge options and Lexar with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png?v=408b437)
+![Main menu showing the cartridge options and Lexar with 870 games, a USB icon, and a browsing hint](docs/images/main-menu-preview.png)
 
 This menu shows an example drive named “Lexar” and includes the customized firmware’s cartridge-backup option. The menu reads your drive’s volume label automatically, showing a name such as **Lexar (870 games)** instead of `usb0 (870)`. Unlabelled drives appear as **USB drive**. The count changes with the games found on your drive.
 
-The label on the left tells you what an entry does:
+The symbol on the left identifies each entry. Recognized entries use built-in
+icons rather than text labels:
 
-| Label | Meaning |
+| Symbol | Meaning |
 | --- | --- |
-| **MENU** | A menu action, including **Play cartridge**, **Backup cartridge to USB**, and **High scores** |
-| **DIR** | A USB drive or folder you can browse |
-| **SCORE** | A saved game's score table; select it to see scores in the right-hand panel |
+| Clock | Recently played USB games |
+| USB key | A connected USB drive |
+| Folder | A folder inside a drive |
+| Cartridge | Play the inserted cartridge |
+| Cartridge with a direction arrow | Back up or restore data |
+| Trophy | High scores or a saved game's score table |
+| Joystick / gamepad | An Atari 2600 / Atari 7800 game or high-score system choice |
+| Back arrow | Return, Done, or Cancel |
+
+Text tags such as **MENU**, **DIR**, **SCORE**, **2600**, and **7800** are
+fallbacks when a row icon cannot be drawn; unrecognized tags remain text.
+These small icons are built in and do not depend on artwork on the USB drive.
 
 The main menu lists **Recently played** first, then each connected **USB drive**, **Play cartridge**, **High scores**, and **Backup cartridge to USB** (when available). **Backup cartridge to USB** is a menu action even though it saves its output to a USB drive.
 
@@ -118,6 +129,12 @@ drives without a UUID must return at their original mount path. Renamed or delet
 ROMs stay hidden until launched from their new location.
 
 ![Recently played selected with its clock icon](docs/images/menu-panel-recent.png)
+
+![Recently played browser showing a saved game and its details](docs/images/recent-games.png)
+
+If none of your recent games are available, the list shows **No recently played games**.
+
+![Recently played with no available games](docs/images/recent-empty.png)
 
 ### Original cartridges
 
@@ -193,7 +210,7 @@ Insert the cartridge firmly, then select **Backup cartridge to USB** again.
 
 Choose **High scores** from the main menu, then **Atari 2600** or **Atari 7800**. Each console has **View current high scores**, **Back up high scores**, and **Restore high scores** actions, with an icon and instructions in the right-hand panel. Use the same Up/Down, Fire, and Back controls as the game browser.
 
-![High scores selected in the main menu](docs/images/menu-panel-high-scores.png?v=408b437)
+![High scores selected in the main menu](docs/images/menu-panel-high-scores.png)
 
 **Choose a console**
 
@@ -398,12 +415,12 @@ follows the selected title's color, and Fire starts the game immediately.
 **Expanded details after a pause**
 
 Pause for about one second to load the companion metadata. The panel widens,
-then the cover slides out as the logo, screenshot, facts and half-star rating
+then the cover slides out as the logo, screenshot, facts and star rating
 slide in. The background fades in beneath the translucent header, footer and
 detail panel. Longer descriptions scroll automatically; the original filename
 stays visible in its own row.
 
-![Expanded game details with a full-screen background, logo, screenshot, half-star rating and filename](docs/images/game-details-artwork.png)
+![Expanded game details with a full-screen background, logo, screenshot, star rating and filename](docs/images/game-details-artwork.png)
 
 **Back to the parent folder**
 
@@ -471,11 +488,11 @@ The right-hand panel explains the selected item:
 
 **Cartridge menu selected**
 
-![Menu showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png?v=408b437)
+![Menu showing the cartridge icon and Press Fire to open](docs/images/menu-panel-cartridge.png)
 
 **Cartridge backup selected**
 
-![Backup cartridge to USB with the Fuji-labelled cartridge backup icon and Press Fire to back up](docs/images/menu-panel-backup.png?v=408b437)
+![Backup cartridge to USB with the Fuji-labelled cartridge backup icon and Press Fire to back up](docs/images/menu-panel-backup.png)
 
 **High scores selected**
 
@@ -486,7 +503,7 @@ appears by default, even without an INI override.
 
 Menu rows use a consistent set of symbols: a Back arrow for return actions, a
 USB key for drive entries, a folder for directories within a drive, and a trophy
-for SCORES and score-view entries. A clock identifies Recently played. The Atari 2600 and Atari 7800 high-score
+for saved-score tables and score-view actions. A clock identifies Recently played. The Atari 2600 and Atari 7800 high-score
 system choices use the same controller symbols as game rows. Saved high-score
 backup files use the backup icon. Cartridge,
 backup and restore actions share a cartridge case with a Fuji logo on its label;
@@ -522,6 +539,7 @@ menu-icons/
   backup.png
   usb.png
   high_scores.png
+  recent.png
 Atari 2600/
   berzerk.a26
 Atari 7800/
@@ -530,14 +548,14 @@ Atari 7800/
 
 Copy the supplied [example metadata file](examples/atari-menu.ini) and [transparent icons](examples/menu-icons/) to get started. The flat menu icons appear in red. Use transparent RGBA PNGs for your own icons or logos: their alpha channel defines the shape, and the menu applies its primary color in place of the image’s original colors. Icons are fitted into a 200 × 200 area while preserving their proportions.
 
-Editable SVG versions of the cartridge, backup, restore, trophy, folder, Back and USB symbols are included alongside their PNGs. The Atari console icons use the licensed PNG artwork credited below. Export custom SVG edits as transparent PNGs for the menu; the menu loads PNG files. Game box art retains its original colors.
+Editable SVG versions of the cartridge, backup, restore, trophy, folder, Back, clock and USB symbols are included alongside their PNGs. The Atari console icons use the licensed PNG artwork credited below. Export custom SVG edits as transparent PNGs for the menu; the menu loads PNG files. Game box art retains its original colors.
 
-The `cartridge`, `backup`, `usb`, and `high_scores` sections control their **top-level menu icons**. The trophy file is named `high_scores.png`. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
+The `cartridge`, `backup`, `usb`, `high_scores`, and `recent` sections control their **large top-level panel illustrations**. The trophy file is named `high_scores.png`. Folder images use the matching-name convention above; game artwork still uses the `images` folder. The `backup` section applies only to firmware that includes the cartridge-backup menu item.
 
 To adopt the redesigned panel icons with an existing INI override, replace the
 PNG files on your drive with the updated files from `examples/menu-icons/`.
 
-Omit a section to keep its default icon, or set `icon=none` to hide that icon. Missing or unreadable custom images fall back to the default. Use relative paths without `..` components. Restart the menu after changing the metadata or images.
+Omit a section to keep its default panel illustration, or set `icon=none` to hide that illustration. Row icons remain visible. Missing or unreadable custom images fall back to the default. Use relative paths without `..` components. Restart the menu after changing the metadata or images.
 
 The high-score manager also supports these icon sections:
 

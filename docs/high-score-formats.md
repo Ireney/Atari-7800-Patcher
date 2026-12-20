@@ -1,10 +1,14 @@
 # Custom score layouts
 
-Choose **High scores → Atari 2600/7800 → View current high scores** to browse the saves currently on the console. Selecting a game shows its score table in the right-hand panel. Saves are read without modification. Different difficulty modes may appear as separate entries.
+Choose **High scores → Atari 2600/7800 → View current high scores** to browse the saves currently on the console. Selecting a game shows its score table in the right-hand panel. The trophy marks score-table entries; the Back arrow returns to the previous menu. Saves are read without modification. Different difficulty modes may appear as separate entries.
 
 Known High Score Cart game IDs have built-in titles and decoders. 7800basic SaveKey score tables are decoded automatically; an unknown title appears as `Game ID XXXX`. Other SaveKey games have individual layouts. A recognized Atari 2600 page allocation can identify a game without providing its numeric score format.
 
 To describe an additional game, place `atari-score-layouts.tsv` in the root of the first mounted USB drive. Use actual tab separators, one record per line, and keep the file under 32 KiB. Reopen the viewer after changing it.
+
+You can also use **View backup high scores** on a restore confirmation screen.
+The same layouts and game-name mappings apply to the verified USB copy, without
+changing current saves.
 
 ## SaveKey layouts
 

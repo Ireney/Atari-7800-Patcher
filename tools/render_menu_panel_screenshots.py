@@ -99,11 +99,23 @@ def render_frame(machine, fonts):
     return screen.convert("RGB")
 
 
+def select_named(machine, name):
+    """Follow a menu entry by name so root ordering cannot invalidate fixtures."""
+    import struct
+    count=struct.unpack('<i',machine.u.mem_read(0x44fac,4))[0]
+    for index in range(count):
+        if machine.string(machine.entries+924*index+4)==name:
+            machine.write(0x44b98,index)
+            return
+    raise AssertionError(f'Missing screenshot menu entry: {name}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     inputs=parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument('--oem', type=Path)
     inputs.add_argument('--firmware', type=Path)
+    parser.add_argument('--main-preview-output',type=Path,help='Save only the USB-drive-selected main menu at this path')
     parser.add_argument('--game-assets',type=Path,help='Optional companion folder for the game detail preview')
     parser.add_argument('--game-preview-output',type=Path,help='Save only the supplied game preview at this path')
     parser.add_argument('--game-preview-back',action='store_true',help='Preview Back selected inside the game directory')
@@ -149,6 +161,7 @@ def main():
             (1,'Back','<<',-1,''),
             (3,'Ballblazer (USA)','7800',0,'/media/usb0/Atari 7800/Ballblazer (USA).a78')],1,None))
         for key,current,entries,selected,folder_art in scenarios:
+            if args.main_preview_output and key!='usb':continue
             if args.game_preview_output and key!='game-details':continue
             if key=='game-details' and args.game_preview_back:selected=0
             if key=='game-details' and args.game_assets and args.game_assets.name.endswith('.assets'):
@@ -166,7 +179,7 @@ def main():
                 source=args.game_assets or ROOT/'examples/game-details/Ballblazer (USA).a78.assets'
                 machine.files[entries[1][4]+'.assets/metadata.ini']=(source/'metadata.ini').read_bytes()
                 for asset in source.iterdir():
-                    if asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
+                    if asset.name.startswith('.') or asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
                     path=entries[1][4]+'.assets/'+asset.name
                     machine.files[path]=b'image';machine.visual_assets[path]=asset
                     with Image.open(asset) as im:machine.image_sizes[path]=im.size
@@ -193,6 +206,9 @@ def main():
             screen = render_frame(machine,fonts)
             out = ROOT/'docs/images'/(f'{key}.png' if key.startswith('folder-') or key=='game-details' else f'menu-panel-{key}.png')
             if key=='game-details' and args.game_preview_output:out=args.game_preview_output
+            if args.main_preview_output:
+                args.main_preview_output.parent.mkdir(parents=True,exist_ok=True)
+                screen.save(args.main_preview_output);print(args.main_preview_output);return
             screen.convert('RGB').save(out)
             if key=='usb':
                 screen.convert('RGB').save(ROOT/'docs/images/main-menu-preview.png')
@@ -209,13 +225,13 @@ def main():
                 source=ROOT/'examples/game-details/Ballblazer (USA).a78.assets'
                 machine.files[path+'.assets/metadata.ini']=(source/'metadata.ini').read_bytes()
                 for asset in source.iterdir():
-                    if asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
+                    if asset.name.startswith('.') or asset.suffix.lower() not in ('.png','.jpg','.jpeg'):continue
                     target=path+'.assets/'+asset.name
                     machine.files[target]=b'image';machine.visual_assets[target]=asset
                     with Image.open(asset) as im:machine.image_sizes[target]=im.size
             machine.u.mem_write(0x320000,b'/media\0')
             machine.call('menu_enter',[0x320000,0x320006])
-            machine.write(0x44b98,2);machine.call('menu_act',[5])
+            select_named(machine,'Recently played');machine.call('menu_act',[5])
             machine.write(0x44b98,selected)
             machine.call('menu_draw',[]);machine.ticks+=1000;machine.call('menu_draw',[])
             machine.ticks+=500;machine.ops.clear();machine.call('menu_draw',[])
@@ -236,12 +252,13 @@ def main():
         ]
         for key, choices, selected, result in score_scenarios:
             machine=MenuMachine(binary,dict(report['exports'],draw=0x22cb0))
+            machine.fonts=fonts
             machine.files['/tmp/romenu-drives.tsv']=b'/media/usb0\tLexar\n'
             machine.files['/tmp/romenu-highscores.tsv']=(b'S\t2600\t2\t65536\nS\t7800\t3\t67584\n'
                 b'B\t7800\t0\tbackup-000003\t3\n')
             machine.u.mem_write(0x44980,b'/media\0');machine.u.mem_write(0x320000,b'/media\0')
             machine.call('menu_enter',[0x320000,0x320006])
-            machine.write(0x44b98,1);machine.call('menu_act',[5])
+            select_named(machine,'High scores');machine.call('menu_act',[5])
             for choice in choices:
                 machine.ticks+=500;machine.write(0x44b98,choice);machine.call('menu_act',[5])
                 if machine.exit_code==20 and machine.files.get('/tmp/romenu-highscores-request',b'').split(b'\t')[0] in (b'view',b'preview'):
